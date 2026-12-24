@@ -4,6 +4,8 @@ A road camera sees every vehicle, but nobody can write them all down. Vehicle Wa
 
 ![A stolen vehicle alert next to the live camera](docs/screenshots/alert.png)
 
+**Tested on two videos so far:** a busy road in Karachi and a British road with sharp plates. Both play after login as if they were live cameras. To watch a real camera, add its RTSP address in Settings, and its vehicles appear live. That part is built, but has not been tried on a real road camera yet.
+
 ## What it does
 - **Records every vehicle once**, with four pictures, the time, the side of the road, and a confidence for the type and the plate.
 - **Knows Pakistani traffic**: motorcycles, rickshaws, vans, pickups, trucks and buses, cars and emergency vehicles.
@@ -17,6 +19,8 @@ A road camera sees every vehicle, but nobody can write them all down. Vehicle Wa
 | ![Live Camera](docs/screenshots/live-camera.png) | ![Detections](docs/screenshots/detections.png) |
 | **Dashboard** | **Settings** |
 | ![Dashboard](docs/screenshots/dashboard.png) | ![Settings](docs/screenshots/settings.png) |
+| **Stickers and writing** | **AI Search in Roman Urdu** |
+| ![The words on a van, each with its own picture](docs/screenshots/stickers.png) | ![Red cars found with "laal gari dikhao"](docs/screenshots/ai-search.png) |
 
 ## How it works
 ```mermaid
