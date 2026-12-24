@@ -12,7 +12,7 @@ import { groupAlerts, type AlertGroup } from "@/features/alerts/groups";
 import { VehicleSheet } from "@/features/detections/vehicle-sheet";
 import { useLive } from "@/features/live/live-provider";
 import { api, message } from "@/lib/api";
-import { TYPE_NAMES, dayAndTime, percent, time } from "@/lib/format";
+import { TYPE_NAMES, capital, dayAndTime, makeAndModel, percent, time } from "@/lib/format";
 import { soundIsOn } from "@/lib/preferences";
 import { useLeaving } from "@/lib/use-leaving";
 import { cn } from "@/lib/utils";
@@ -77,6 +77,7 @@ function AlertItem({
   const [busy, setBusy] = useState(false);
   const [details, setDetails] = useState(false);
   const plate = event.plate.text ?? report.plate;
+  const name = makeAndModel(event.details);
 
   async function answer(status: "confirmed" | "dismissed") {
     setBusy(true);
@@ -117,7 +118,12 @@ function AlertItem({
               <PlateText text={plate} size={open ? "md" : "sm"} />
             ) : (
               <span className="text-sm font-medium">
-                {TYPE_NAMES[event.vehicle_type]}, no plate read
+                {name ?? TYPE_NAMES[event.vehicle_type]}, no plate read
+              </span>
+            )}
+            {plate && name && (
+              <span className={cn("truncate font-semibold", open ? "text-lg" : "text-sm")}>
+                {name}
               </span>
             )}
             <span className="text-xs tabular-nums">
@@ -169,6 +175,12 @@ function AlertItem({
                 <dd className="tabular-nums">
                   {TYPE_NAMES[event.vehicle_type]} {percent(event.type_confidence)}
                 </dd>
+                {event.details.colour && (
+                  <>
+                    <dt>Colour</dt>
+                    <dd>{capital(event.details.colour)}</dd>
+                  </>
+                )}
                 <dt>Camera</dt>
                 <dd className="truncate">{event.camera_name}</dd>
                 <dt>Last seen</dt>

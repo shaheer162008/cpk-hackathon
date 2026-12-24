@@ -1,4 +1,4 @@
-import type { Direction, PlateStatus, VehicleType } from "./types";
+import type { Details, Direction, PlateStatus, VehicleType } from "./types";
 
 export const TYPE_NAMES: Record<VehicleType, string> = {
   car: "Car",
@@ -26,6 +26,15 @@ export const DIRECTION_NAMES: Record<Direction, string> = {
   right_to_left: "Right to left",
   any: "Any direction",
 };
+
+/** "Suzuki Mehran", or null while neither is known. */
+export function makeAndModel(vehicle: Pick<Details, "make" | "model">): string | null {
+  return [vehicle.make, vehicle.model].filter(Boolean).join(" ") || null;
+}
+
+export function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export function percent(share: number | null | undefined): string {
   return share == null ? "" : `${Math.round(share * 100)}%`;

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Confidence, Plate } from "@/components/plate";
+import { Plate } from "@/components/plate";
 import { VehicleLabels } from "@/components/vehicle-labels";
+import { VehicleName } from "@/components/vehicle-name";
 import { VehiclePicture } from "@/components/vehicle-picture";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,15 +14,25 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { VehicleSheet } from "@/features/detections/vehicle-sheet";
 import { isWatching, useLive } from "@/features/live/live-provider";
-import { TYPE_NAMES, duration, time } from "@/lib/format";
+import { duration, time } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 
 /** Vehicles as they are recorded, newest first. */
 export function LiveEntries() {
-  const { vehicles, status } = useLive();
+  const { vehicles, status, connected, loaded } = useLive();
   const [open, setOpen] = useState<Vehicle | null>(null);
+  if (vehicles.length === 0 && connected && !loaded) {
+    return (
+      <div className="flex flex-col gap-4 p-4">
+        {[1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-20 w-full" />
+        ))}
+      </div>
+    );
+  }
   if (vehicles.length === 0) {
     const watching = isWatching(status) || status?.state === "starting";
     return (
@@ -57,14 +68,11 @@ export function LiveEntries() {
               <VehiclePicture
                 path={vehicle.images.vehicle}
                 alt=""
-                className="h-16 w-20 @max-[22rem]:size-14"
+                className="h-20 w-24 @max-[22rem]:size-14"
                 fit="cover"
               />
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="flex items-baseline gap-2 text-sm font-medium">
-                  {TYPE_NAMES[vehicle.vehicle_type]}
-                  <Confidence value={vehicle.type_confidence} />
-                </span>
+                <VehicleName vehicle={vehicle} />
                 <Plate plate={vehicle.plate} />
                 <VehicleLabels vehicle={vehicle} />
               </span>

@@ -6,6 +6,8 @@ Every page follows these. If a page needs something they do not allow, change th
 
 The operator reads number plates all day, so the plate is the one bold element. It is drawn as a real plate: white, black border, condensed bold letters. Everything around it stays quiet.
 
+The make and model are the second thing the operator reads. They are the name of a vehicle everywhere: "Suzuki Mehran" in `text-base font-semibold`, and under it "Car 92%, white". While they are not known, the type is the name and "Make pending" or "Make not visible" stands under it. Use `VehicleName`.
+
 ## Colour
 
 - Black and white only, with greys for secondary text and lines. The sidebar is nearly white with a thin line at its edge.

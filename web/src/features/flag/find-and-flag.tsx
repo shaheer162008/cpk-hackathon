@@ -4,7 +4,8 @@ import { useState } from "react";
 import { CheckIcon, PlusIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { mutate } from "swr";
 import { Page, PageHeader, Panel } from "@/components/page";
-import { Confidence, Plate, PlateText } from "@/components/plate";
+import { Plate, PlateText } from "@/components/plate";
+import { VehicleName } from "@/components/vehicle-name";
 import { VehiclePicture } from "@/components/vehicle-picture";
 import {
   AlertDialog,
@@ -31,16 +32,28 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { VehicleSheet } from "@/features/detections/vehicle-sheet";
 import { ReportDialog } from "@/features/flag/report-dialog";
 import { api, message, useApi } from "@/lib/api";
-import { TYPE_NAMES, dayAndTime } from "@/lib/format";
+import { TYPE_NAMES, capital, dayAndTime, makeAndModel } from "@/lib/format";
 import type { Alert, Report, Vehicle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const refresh = () => mutate((key) => typeof key === "string" && key.startsWith("reports"));
 
-export function describe(report: Report): string {
-  const words = [report.colour, report.make, report.model].filter(Boolean).join(" ");
-  const type = report.vehicle_type ? TYPE_NAMES[report.vehicle_type] : "Vehicle";
-  return words ? `${words}, ${type.toLowerCase()}` : type;
+/** The name of a reported vehicle and what else is known: "Suzuki Mehran" and "Car, red". */
+function describe(report: Report): { name: string; rest: string } {
+  const type = report.vehicle_type && TYPE_NAMES[report.vehicle_type];
+  const name = makeAndModel(report);
+  const rest = capital([name && type, report.colour].filter(Boolean).join(", "));
+  return { name: name ?? type ?? "Vehicle", rest };
+}
+
+function ReportName({ report }: { report: Report }) {
+  const { name, rest } = describe(report);
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span className="text-base leading-snug font-semibold">{name}</span>
+      {rest && <span className="text-muted-foreground">{rest}</span>}
+    </span>
+  );
 }
 
 export function FindAndFlag() {
@@ -124,13 +137,13 @@ export function FindAndFlag() {
                     {item.plate ? (
                       <PlateText text={item.plate} size="md" />
                     ) : (
-                      <span className="font-medium first-letter:uppercase">{describe(item)}</span>
+                      <ReportName report={item} />
                     )}
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                       {item.sightings === 1 ? "Seen once" : `Seen ${item.sightings} times`}
                     </span>
                   </span>
-                  {item.plate && <span className="first-letter:uppercase">{describe(item)}</span>}
+                  {item.plate && <ReportName report={item} />}
                   <span className="text-xs text-muted-foreground">
                     {item.last_seen_at
                       ? `Last at ${item.last_seen_camera}, ${dayAndTime(item.last_seen_at)}`
@@ -179,7 +192,10 @@ function ReportPanel({ report }: { report: Report }) {
       <div className="flex items-start justify-between gap-6 border-b p-5">
         <div className="flex min-w-0 flex-col gap-3">
           {report.plate && <PlateText text={report.plate} size="lg" />}
-          <h2 className="text-lg font-semibold first-letter:uppercase">{describe(report)}</h2>
+          <div>
+            <h2 className="text-xl font-semibold">{describe(report).name}</h2>
+            <p className="text-sm">{describe(report).rest}</p>
+          </div>
           <p className="text-sm text-muted-foreground tabular-nums">
             Reported {dayAndTime(report.created_at)}
             {report.caught_at && `, caught ${dayAndTime(report.caught_at)}`}
@@ -263,10 +279,7 @@ function ReportPanel({ report }: { report: Report }) {
                   fit="cover"
                 />
                 <span className="flex flex-1 flex-col gap-1.5">
-                  <span className="flex items-baseline gap-2 font-medium">
-                    {TYPE_NAMES[event.vehicle_type]}
-                    <Confidence value={event.type_confidence} />
-                  </span>
+                  <VehicleName vehicle={event} />
                   <Plate plate={event.plate} />
                 </span>
                 <span className="flex flex-col">

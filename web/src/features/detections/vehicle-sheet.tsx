@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { ReportDialog } from "@/features/flag/report-dialog";
 import { useLive } from "@/features/live/live-provider";
-import { TYPE_NAMES, dayAndTime, duration, percent } from "@/lib/format";
+import { TYPE_NAMES, capital, dayAndTime, duration, makeAndModel, percent } from "@/lib/format";
 import type { Details, Vehicle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,8 @@ export function VehicleSheet({
 
 function VehicleDetails({ vehicle }: { vehicle: Vehicle }) {
   const { images, plate, details } = vehicle;
-  const name = TYPE_NAMES[vehicle.vehicle_type];
+  const type = TYPE_NAMES[vehicle.vehicle_type];
+  const name = makeAndModel(details) ?? type;
   const views = [
     { key: "frame", name: "Full frame", path: images.frame },
     { key: "vehicle", name: "Vehicle", path: images.vehicle },
@@ -57,12 +58,7 @@ function VehicleDetails({ vehicle }: { vehicle: Vehicle }) {
   return (
     <>
       <SheetHeader className="px-6 pt-6 pb-4">
-        <SheetTitle className="flex items-baseline gap-2 text-xl font-semibold">
-          {name}
-          <span className="text-sm font-normal text-muted-foreground tabular-nums">
-            {percent(vehicle.type_confidence)}
-          </span>
-        </SheetTitle>
+        <SheetTitle className="text-2xl leading-8 font-semibold">{name}</SheetTitle>
         <SheetDescription>
           {vehicle.camera_name}
           {vehicle.side && `, ${vehicle.side.toLowerCase()}`}, {dayAndTime(vehicle.first_seen_at)}
@@ -108,7 +104,7 @@ function VehicleDetails({ vehicle }: { vehicle: Vehicle }) {
             ))}
           </ul>
         )}
-        <Facts details={details} />
+        <Facts details={details} type={`${type} ${percent(vehicle.type_confidence)}`} />
         <Rows
           rows={[
             ["First seen", dayAndTime(vehicle.first_seen_at)],
@@ -129,11 +125,16 @@ function VehicleDetails({ vehicle }: { vehicle: Vehicle }) {
   );
 }
 
-function Facts({ details }: { details: Details }) {
+function Facts({ details, type }: { details: Details; type: string }) {
   const seen = details.status === "done";
   const empty = details.status === "pending" ? "Pending" : "Not available";
-  const one = (value: string | null) => (seen ? (value ?? "Not visible") : empty);
-  const list = (values: string[]) => (seen ? values.join(", ") || "None seen" : empty);
+  const one = (value: string | null) => (seen && value ? capital(value) : null);
+  const list = (values: string[]) => (seen ? capital(values.join(", ")) || "None seen" : empty);
+  const main = [
+    ["Make", one(details.make)],
+    ["Model", one(details.model)],
+    ["Colour", one(details.colour)],
+  ];
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -146,11 +147,24 @@ function Facts({ details }: { details: Details }) {
           )
         )}
       </div>
+      <dl className="grid grid-cols-3 divide-x rounded-lg border">
+        {main.map(([label, value]) => (
+          <div key={label} className="flex min-w-0 flex-col gap-0.5 px-4 py-3">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd
+              className={cn(
+                "wrap-break-word",
+                value ? "text-lg leading-snug font-semibold" : "text-sm text-muted-foreground",
+              )}
+            >
+              {value ?? (seen ? "Not visible" : empty)}
+            </dd>
+          </div>
+        ))}
+      </dl>
       <Rows
         rows={[
-          ["Make", one(details.make)],
-          ["Model", one(details.model)],
-          ["Colour", one(details.colour)],
+          ["Type", type],
           ["Damage", list(details.damage)],
           ["Decoration", list(details.decoration)],
         ]}
@@ -161,7 +175,7 @@ function Facts({ details }: { details: Details }) {
 
 function Rows({ rows }: { rows: ([string, ReactNode] | false)[] }) {
   return (
-    <dl className="divide-y border-y text-sm">
+    <dl className="divide-y text-sm">
       {rows
         .filter((row) => row !== false)
         .map(([name, value]) => (

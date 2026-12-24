@@ -2,7 +2,8 @@
 
 import { useState, type KeyboardEvent, type SubmitEvent } from "react";
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
-import { Confidence, Plate } from "@/components/plate";
+import { Plate } from "@/components/plate";
+import { VehicleName } from "@/components/vehicle-name";
 import { VehiclePicture } from "@/components/vehicle-picture";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { VehicleSheet } from "@/features/detections/vehicle-sheet";
 import { useSearch, type Turn } from "@/features/search/search-provider";
-import { TYPE_NAMES, dayAndTime } from "@/lib/format";
+import { dayAndTime } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -111,14 +112,11 @@ function Exchange({ turn, onOpen }: { turn: Turn; onOpen: (vehicle: Vehicle) => 
                   <VehiclePicture
                     path={vehicle.images.vehicle}
                     alt=""
-                    className="size-16 @xl:size-20"
+                    className="size-20 @xl:size-24"
                     fit="cover"
                   />
                   <span className="flex min-w-0 flex-col gap-1.5">
-                    <span className="flex items-baseline gap-2 text-sm font-medium">
-                      {TYPE_NAMES[vehicle.vehicle_type]}
-                      <Confidence value={vehicle.type_confidence} />
-                    </span>
+                    <VehicleName vehicle={vehicle} />
                     <Plate plate={vehicle.plate} />
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {vehicle.camera_name}, {dayAndTime(vehicle.last_seen_at)}

@@ -134,8 +134,8 @@ function Results({ stats, byMinute }: { stats: Stats; byMinute: boolean }) {
         <Panel title="Colours">
           <Bars rows={rows(stats.by_colour).slice(0, 6)} empty="Pending vehicle details." />
         </Panel>
-        <Panel title="Makes">
-          <Bars rows={rows(stats.by_make).slice(0, 6)} empty="Pending vehicle details." />
+        <Panel title="Makes and models">
+          <Bars rows={rows(stats.by_model).slice(0, 6)} empty="Pending vehicle details." />
         </Panel>
       </div>
     </>

@@ -5,8 +5,8 @@ import { ChevronLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from "lucide-rea
 import { Page, PageHeader, Panel } from "@/components/page";
 import { Confidence, Plate } from "@/components/plate";
 import { VehicleLabels } from "@/components/vehicle-labels";
+import { MakeAndModel } from "@/components/vehicle-name";
 import { VehiclePicture } from "@/components/vehicle-picture";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -158,9 +158,9 @@ export function Detections() {
           <TableHeader>
             <TableRow className="hover:bg-transparent [&>th]:h-11 [&>th]:px-4">
               <TableHead className="w-28">Vehicle</TableHead>
+              <TableHead>Make and model</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Number plate</TableHead>
-              <TableHead>Details</TableHead>
               <TableHead className="@max-[64rem]:hidden">Camera</TableHead>
               <TableHead className="text-right">Seen</TableHead>
             </TableRow>
@@ -196,6 +196,9 @@ export function Detections() {
                   </button>
                 </TableCell>
                 <TableCell className="whitespace-normal">
+                  <MakeAndModel vehicle={vehicle} />
+                </TableCell>
+                <TableCell className="whitespace-normal">
                   <span className="flex flex-col gap-1">
                     <span className="flex items-baseline gap-2 font-medium">
                       {TYPE_NAMES[vehicle.vehicle_type]}
@@ -206,9 +209,6 @@ export function Detections() {
                 </TableCell>
                 <TableCell>
                   <Plate plate={vehicle.plate} />
-                </TableCell>
-                <TableCell className="whitespace-normal">
-                  <DetailsText vehicle={vehicle} />
                 </TableCell>
                 <TableCell className="@max-[64rem]:hidden">
                   <span className="flex flex-col">
@@ -277,19 +277,6 @@ export function Detections() {
       )}
       <VehicleSheet vehicle={open} onClose={() => setOpen(null)} />
     </Page>
-  );
-}
-
-function DetailsText({ vehicle }: { vehicle: Vehicle }) {
-  const { status, colour, make, model, sample } = vehicle.details;
-  if (status === "pending") return <span className="text-muted-foreground">Pending</span>;
-  if (status === "failed") return <span className="text-muted-foreground">Not available</span>;
-  const text = [colour, make, model].filter(Boolean).join(" ");
-  return (
-    <span className="flex items-center gap-2">
-      <span className="first-letter:uppercase">{text || "Not visible"}</span>
-      {sample && <Badge variant="outline">Sample</Badge>}
-    </span>
   );
 }
 
