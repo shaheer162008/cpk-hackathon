@@ -12,7 +12,6 @@ import {
   LogOutIcon,
   MessageSquareTextIcon,
   PanelLeftIcon,
-  PresentationIcon,
   SettingsIcon,
   VideoIcon,
   type LucideIcon,
@@ -43,7 +42,6 @@ const PAGES: { href: string; name: string; icon: LucideIcon }[] = [
   { href: "/search", name: "AI Search", icon: MessageSquareTextIcon },
   { href: "/flag", name: "Find & Flag", icon: FlagIcon },
   { href: "/analytics", name: "Analytics", icon: ChartColumnIcon },
-  { href: "/presentation", name: "Presentation", icon: PresentationIcon },
   { href: "/settings", name: "Settings", icon: SettingsIcon },
 ];
 

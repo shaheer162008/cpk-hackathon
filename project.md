@@ -157,9 +157,9 @@ The database file and images are not in git. The service creates an empty databa
 
 **Components:** shadcn/ui.
 
-**Pages, in the order of the sidebar:** Dashboard, Live Camera, Detections, AI Search, Find & Flag, Analytics, Presentation, Settings. Login stands apart. At the bottom of the sidebar are the status dots, the user and Log out.
+**Pages, in the order of the sidebar:** Dashboard, Live Camera, Detections, AI Search, Find & Flag, Analytics, Settings. Login stands apart. At the bottom of the sidebar are the status dots, the user and Log out.
 
-**Presentation** is for the judges. The owner sends the vision, the story and the team; the rest explains how the system works and how it grows.
+The vision, the story and the team are told in the submission and its video, not in the app.
 
 **Asking the AI** works from every page, in the same place: a chat box at the bottom right. The answer appears in the box, with vehicles to click, and "Open the full chat" carries the same conversation to AI Search. The conversation survives moving between pages. Ctrl+K goes to the box. On the Dashboard the chat takes the main place instead; the live picture is only on Live Camera.
 
