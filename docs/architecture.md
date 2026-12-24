@@ -182,4 +182,4 @@ flowchart TB
 | Stolen list | For the cameras of one service | One list for all cameras, and the way a vehicle took between them |
 | Make, model, damage | Gemini | An open-weights model, trained further on a few weeks of footage from the real cameras, so that no other company is needed |
 | Operators | One login | An account for each operator, a log of searches, and records deleted after a fixed time |
-| Real camera | RTSP works in the code | A test on a road, with permission |
+| Real camera | RTSP, tested with a video sent as a live stream | A test on a road, with permission |
