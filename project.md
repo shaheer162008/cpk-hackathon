@@ -13,7 +13,7 @@ Each point is one of:
 **Scope now:** counting, vehicle category, number plates, vehicle details, stolen vehicles, and flagging vehicles that drive the wrong way.
 
 ## 1. What we are building
-A system for a hackathon that digitally records every vehicle a road camera sees and warns the operator about stolen ones. It is a from-scratch rebuild of an [earlier project](https://github.com/shaheer162008/traffic_project_cpk), with the same pages and new content.
+A system for a hackathon that digitally records every vehicle a road camera sees and warns the operator about stolen ones. It is a from-scratch rebuild of an [earlier project](https://github.com/shaheer162008/traffic_project_cpk), with the same pages and new content. The app and the repo are called Vehicle Watch; the submission presents it as "our Safe City project for Karachi".
 
 - **Pipeline 1** finds each vehicle in the video, tracks it, and gives its category and number plate. It runs on our own machine.
 - **Pipeline 2** takes the best picture of that vehicle and adds make, model, colour, damage and decoration, using a Gemini agent.
@@ -172,7 +172,7 @@ The vision, the story and the team are told in the submission and its video, not
 **Look:**
 - The interface is black and white. Colour is used only where it is needed, such as red for alerts.
 - The rules for colour, type, layout and motion are in `web/DESIGN.md`.
-- Sidebar on the left with the logo (`web/public/pakistan-emblem.png`). It collapses and expands with a smooth animation.
+- Sidebar on the left with the logo (`web/public/emblem.png`, a small copy of `pakistan-emblem.png`). It collapses and expands with a smooth animation.
 - The agent page is laid out like a modern AI chat, such as Claude's: one simple, central chat box. It uses our own logo and name.
 - Few features, each simple and done well.
 

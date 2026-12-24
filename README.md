@@ -1,18 +1,27 @@
 # Vehicle Watch
+**A stolen car drives past a camera, and nobody notices. Vehicle Watch does.** It turns road cameras into a live record of every vehicle, and raises a red alert the moment a stolen one passes.
 
-A road camera sees every vehicle, but nobody can write them all down. Vehicle Watch does: it counts each vehicle, says what type, make and model it is, reads its number plate, and warns the operator the moment a stolen one passes. A hackathon project in the safe city category, built for Pakistani roads.
+A Safe City project for Karachi, made for a hackathon.
 
-[![Play the video: a stolen car raises a red alert](docs/video/poster.png)](docs/video/vehicle-watch.mp4)
+[![Play the video: a stolen car raises a red alert](docs/video/preview.webp)](https://cdn.jsdelivr.net/gh/shaheer162008/cpk-hackathon@5c587eb/docs/video/vehicle-watch.mp4)
 
-**[Play the video](docs/video/vehicle-watch.mp4)** (69 seconds, with sound and captions)
+**[Play the video](https://cdn.jsdelivr.net/gh/shaheer162008/cpk-hackathon@5c587eb/docs/video/vehicle-watch.mp4)** (69 seconds, with sound and captions) · **[Open the live demo](https://35-207-198-215.sslip.io)** (until 11:30 AM Pakistan time on 25 December 2026; the login is in our submission)
 
-**Tested on two videos so far:** a busy road in Karachi and a British road with sharp plates. Both play after login as if they were live cameras. To watch a real camera, add its RTSP address in Settings, and its vehicles appear live. That part is tested with a road video sent as a live RTSP stream, not yet with a real camera on a road.
+| 28 to 30 of 30 | 0 | 3 cameras |
+|:-:|:-:|:-:|
+| vehicles found on the near side of a busy Karachi road, in three plays | wrong plates called certain on our two test videos | at once on one server without a graphics card |
+
+These come from two short videos, not from a real camera on a road. [All results, also the weak ones](#results).
+
+## Why it matters for a Safe City
+Cities have cameras, but nobody can watch every screen or write down every number plate. So a stolen car can pass a camera and nobody knows. Vehicle Watch watches all the time, keeps a record that can be searched later, and calls a person only when it matters. The person decides, the system never acts by itself.
 
 ## What it does
-- **Records every vehicle once**, with four pictures, the time, the side of the road, and a confidence for the type and the plate.
-- **Knows Pakistani traffic**: motorcycles, rickshaws, vans, pickups, trucks and buses, cars and emergency vehicles.
+- **Records every vehicle**: type, number plate, time and side of the road, with four pictures and a confidence for the type and the plate.
 - **Warns about stolen vehicles.** The operator reports one by plate, or by make, model and colour. When a camera sees it, a red alert fills the side of every page until somebody answers it.
 - **Answers questions** in English and Roman Urdu, such as "laal gari dikhao" or "T 3855 akhri bar kahan dekhi gayi?".
+- **Knows Pakistani traffic**: motorcycles, rickshaws, vans, pickups, trucks and buses, cars and emergency vehicles. It works best on cars today.
+- **Sees details**: make, model, colour, stickers and the writing on a vehicle.
 - **Flags vehicles that drive the wrong way.**
 - **Says when it is not sure.** A plate it cannot read is "unclear". It never shows a guess as certain.
 
@@ -38,7 +47,14 @@ The path of one vehicle, the search and the database are drawn in [docs/architec
 
 Steps 1 to 4 and the alerts need no internet. Without Gemini the details stay "Pending", and without OpenRouter the search still works with simple words.
 
-## How accurate it is
+**Built with** Next.js, TypeScript, Tailwind and shadcn/ui for the dashboard; Python, FastAPI, YOLO, CLIP, OpenVINO and SQLite for the vision service; Gemini for vehicle details; NVIDIA Nemotron on OpenRouter for search.
+
+## Results
+On the Karachi video the near side, which the camera sees well, is almost complete: **28 to 30 of 30 vehicles, each with the right type.** Of the 7 plates a person can read there, 5 are read for certain in three plays. The far side, behind trees, is weaker: 7 to 8 of 14 vehicles. On both videos **no wrong plate was called certain**.
+
+<details>
+<summary><b>All numbers, and how they were measured</b></summary>
+
 Measured on `pakistan-road-01.mp4` against a list made by eye, on an Intel i5-6200U laptop without a graphics card, plugged in. One play was measured three times and three plays four times. Run `npm run measure` to repeat it.
 
 | | One play of the clip | Three plays |
@@ -58,7 +74,33 @@ On the far side the police pickup is found as a car. Rickshaws were also checked
 
 These are two short clips. Another road, camera or light will give other numbers. A plate that is not certain is marked "unclear" and never shown as certain.
 
-## What is done and what is not
+</details>
+
+## From one road to a city
+This prototype watches one camera at a time, and it is small on purpose. More cameras mean more copies of the same service, so the number depends on the hardware. On one server with 8 processor cores and no graphics card, 3 cameras at once ran well: 0.12 s delay on average, and 38 to 41 vehicles counted where one camera alone counts 42. With 6 cameras counts and plates drop.
+
+The picture shows the plan, not something that is built:
+
+![From one road to a city, as a drawing](docs/diagrams/from-one-camera-to-a-city.png)
+
+- **The video stays at the junction.** Only records and pictures travel, so a weak connection is enough.
+- **Supabase takes the place of SQLite.** It is PostgreSQL and can run on our own servers. Only the storage code changes.
+- **No other company needed.** With a few weeks of footage from the real cameras, an open-weights model can be trained to take the place of Gemini.
+
+More diagrams, and what is built and what is planned: [docs/architecture.md](docs/architecture.md).
+
+## Done and planned
+**Works today:** counting, types, plates, vehicle details, stickers, stolen vehicle alerts, wrong way, AI search, and video from a file or an RTSP address.
+
+**Weak today:** damage. Road pictures are rarely sharp enough to show it.
+
+**Not tested yet:** a real RTSP camera on a road. RTSP is tested with a road video sent as a live stream.
+
+**Planned:** confirmed alerts straight to the police, every vehicle type as good as cars, many cameras in one control room, and our own AI models on our own servers.
+
+<details>
+<summary><b>The full list, with details</b></summary>
+
 | | Part |
 |---|---|
 | Done | Counting, type and number plate, from a video or an RTSP address |
@@ -77,7 +119,14 @@ These are two short clips. Another road, camera or light will give other numbers
 | Not yet | Enough Qingqi pictures to learn them as well as rickshaws |
 | Not yet | More of the vehicles behind trees on the far side |
 
+</details>
+
 ## Set it up
+Windows, one command after three free programs. It took 17 minutes in a fresh copy.
+
+<details>
+<summary><b>Setup, step by step</b></summary>
+
 For Windows. You need these three once:
 
 | Program | Install |
@@ -95,7 +144,7 @@ npm run setup
 Setup downloads the packages and models, creates a `.env` file and builds the website. It needs internet and took 17 minutes in a fresh copy. The empty database appears at the first start. Then do the two things it lists at the end:
 
 1. Fill in `.env`. Nobody can sign in without `EMAIL` and `PASSWORD`.
-2. Put `pakistan-road-01.mp4` in the `test-footage` folder. Videos are not in the repo. It is [this free Pexels clip](https://www.pexels.com/video/35549732/), 1080p.
+2. Put `pakistan-road-01.mp4` in the `test-footage` folder. Road videos are not in the repo. It is [this free Pexels clip](https://www.pexels.com/video/35549732/), 1080p.
 
 | In `.env` | What to put |
 |---|---|
@@ -106,7 +155,11 @@ Setup downloads the packages and models, creates a `.env` file and builds the we
 
 `.env` stays on your machine. Never commit it or share keys in chat.
 
-## Run it
+</details>
+
+<details>
+<summary><b>Run it</b></summary>
+
 ```
 npm start
 ```
@@ -120,7 +173,11 @@ Open http://localhost:3000 and sign in. The road videos play one time, as if the
 
 An NVIDIA card is used when there is one, then Intel graphics, then the processor. The NVIDIA path has not been tried on a real card yet.
 
-## Good to know
+</details>
+
+<details>
+<summary><b>Good to know</b></summary>
+
 - One camera or video runs at a time. The computer must be able to reach the camera's address, so a camera on a local network (such as 192.168.x.x) needs Vehicle Watch on a computer in that network.
 - Both sides of the road are recorded. In the test video trees hide much of the far side, so some vehicles there are missed.
 - The test video is [a free Pexels clip of a Karachi road](https://www.pexels.com/video/35549732/) by Abdul Wali Khan.
@@ -128,20 +185,11 @@ An NVIDIA card is used when there is one, then Intel graphics, then the processo
 - Wrong-way vehicles are only flagged. There are no challans.
 - Details marked "Sample" are made up for search and never raise an alert.
 
-## From one road to a city
-This prototype watches one camera at a time, and it is small on purpose. More cameras mean more copies of the same service, so the number depends on the hardware. On one server with 8 processor cores and no graphics card, 3 cameras at once ran well: 0.12 s delay on average, and 38 to 41 vehicles counted where one camera alone counts 42. With 6 cameras counts and plates drop.
+</details>
 
-The picture shows the plan, not something that is built:
+<details>
+<summary><b>For developers</b></summary>
 
-![From one road to a city, as a drawing](docs/diagrams/from-one-camera-to-a-city.png)
-
-- **The video stays at the junction.** Only records and pictures travel, so a weak connection is enough.
-- **Supabase takes the place of SQLite.** It is PostgreSQL and can run on our own servers. Only the storage code changes.
-- **No other company needed.** With a few weeks of footage from the real cameras, an open-weights model can be trained to take the place of Gemini.
-
-More diagrams, and what is built and what is planned: [docs/architecture.md](docs/architecture.md).
-
-## For developers
 The plan, decisions and rules are in [project.md](project.md). Read it before changing anything. Open the top folder of the repo in your AI tool, not `web/`, so that it loads the instructions.
 
 Run these before pushing. GitHub runs the same checks.
@@ -169,5 +217,10 @@ uv run --no-sync pytest
 | `pipeline/evaluation/` | The list of vehicles made by eye, used only for measuring |
 | `web/` | Next.js website. Its own rules are in `web/AGENTS.md` and `web/DESIGN.md` |
 | `.agents/skills/` | Skills for AI tools |
+
+</details>
+
+## Team
+Muhammad Shaheer, Hamza Ahmed and Ahmed Raza Sheikh.
 
 Ultralytics YOLO is licensed under AGPL-3.0. Closed or commercial use needs their licence.

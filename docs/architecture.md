@@ -40,6 +40,9 @@ When a camera already runs, a login changes nothing. With `APP_ENV=production` v
 
 ## How a stolen vehicle raises an alert
 ![How a stolen vehicle raises an alert, as a drawing](diagrams/how-a-stolen-vehicle-raises-an-alert.png)
+
+![The alert next to the live camera](screenshots/alert.png)
+
 The panel says how sure the match is. The system never acts by itself: a person decides.
 
 ## What is stored
