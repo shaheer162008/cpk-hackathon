@@ -1,0 +1,10 @@
+flowchart LR
+  camera["RTSP camera<br/>or a video"] --> one
+  subgraph service["Pipeline service: Python, FastAPI"]
+    one["Pipeline 1, runs locally<br/>find, track, type, plate"] --> store[("SQLite<br/>and pictures")]
+    store <--> two["Pipeline 2<br/>make, model, colour"]
+  end
+  two <-->|"one picture, face and plate blurred"| gemini["Gemini"]
+  store -->|"live, by WebSocket"| web["Dashboard: Next.js"]
+  web <-->|"questions"| agent["Search agent"]
+  agent <--> model["Nemotron on OpenRouter"]

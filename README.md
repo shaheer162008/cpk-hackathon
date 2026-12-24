@@ -23,18 +23,7 @@ A road camera sees every vehicle, but nobody can write them all down. Vehicle Wa
 | ![The words on a van, each with its own picture](docs/screenshots/stickers.png) | ![Red cars found with "laal gari dikhao"](docs/screenshots/ai-search.png) |
 
 ## How it works
-```mermaid
-flowchart LR
-  camera["RTSP camera<br/>or a video"] --> one
-  subgraph service["Pipeline service: Python, FastAPI"]
-    one["Pipeline 1, runs locally<br/>find, track, type, plate"] --> store[("SQLite<br/>and pictures")]
-    store <--> two["Pipeline 2<br/>make, model, colour"]
-  end
-  two <-->|"one picture, face and plate blurred"| gemini["Gemini"]
-  store -->|"live, by WebSocket"| web["Dashboard: Next.js"]
-  web <-->|"questions"| agent["Search agent"]
-  agent <--> model["Nemotron on OpenRouter"]
-```
+![How it works, as a drawing](docs/diagrams/how-it-works.png)
 
 1. **Find and follow.** YOLO finds the vehicles in each picture and our own tracker follows each one. A motorcycle is told apart by its rider, because bikes hide behind each other.
 2. **Type.** CLIP compares the vehicle's picture with descriptions of each type. Rickshaws were learned from free pictures on top of that.
@@ -140,21 +129,7 @@ This prototype watches one camera at a time, and it is small on purpose. More ca
 
 The picture shows the plan, not something that is built:
 
-```mermaid
-flowchart TB
-  subgraph city["Many cameras: planned"]
-    subgraph junction["Computer at a junction"]
-      c1["Camera 1"] --> s1["Pipeline copy 1"]
-      c2["Camera 2"] --> s2["Pipeline copy 2"]
-      c3["Camera 3"] --> s3["Pipeline copy 3"]
-    end
-    more["More junctions"]
-    manager["Manager: starts one copy<br/>for each camera"] -.-> junction
-    junction -->|"records and pictures, no video"| db[("Supabase: PostgreSQL<br/>and picture storage")]
-    more --> db
-    db --> center["Control room dashboard<br/>one stolen list for all cameras"]
-  end
-```
+![From one road to a city, as a drawing](docs/diagrams/from-one-camera-to-a-city.png)
 
 - **The video stays at the junction.** Only records and pictures travel, so a weak connection is enough.
 - **Supabase takes the place of SQLite.** It is PostgreSQL and can run on our own servers. Only the storage code changes.

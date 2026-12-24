@@ -1,0 +1,16 @@
+flowchart TB
+  frame["A picture from the camera"] --> yolo["YOLO finds vehicles and riders"]
+  yolo --> track["Tracker follows each one<br/>by place, speed and colour"]
+  track --> near{"Driving, and<br/>near enough?"}
+  near -->|"no"| wait["Watch on.<br/>Parked ones never count"]
+  near -->|"yes"| event["One event with its own ID"]
+  event --> type["CLIP decides the type<br/>from the clearest pictures"]
+  event --> plate["Two readers read the plate<br/>in several pictures"]
+  plate --> agree{"Do they agree?"}
+  agree -->|"yes"| read["Plate with its confidence"]
+  agree -->|"no"| unclear["Unclear, never a guess"]
+  type --> save["Saved with four pictures<br/>and shown live"]
+  read --> save
+  unclear --> save
+  save --> match["Compared with the stolen list"]
+  save --> blur["Faces and plate blurred"] --> ask["Gemini names make, model,<br/>colour, damage, stickers"] --> second["Second look at each sticker<br/>and damage, enlarged"] --> again["Added to the same event,<br/>compared again"]

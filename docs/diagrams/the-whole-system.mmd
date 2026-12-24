@@ -1,0 +1,22 @@
+flowchart LR
+  subgraph sources["Source"]
+    rtsp["RTSP camera"]
+    clip["Video, for demos"]
+  end
+  subgraph service["Pipeline service: Python, FastAPI"]
+    engine["Pipeline 1<br/>find, follow, type, plate"]
+    store[("SQLite and<br/>picture files")]
+    worker["Pipeline 2<br/>make, model, colour,<br/>damage, stickers"]
+    engine --> store
+    store <--> worker
+  end
+  subgraph site["Website: Next.js"]
+    server["Server: login,<br/>search agent"]
+    pages["Pages in the browser"]
+    server <--> pages
+  end
+  sources --> engine
+  service <-->|"HTTP with a secret"| server
+  service -->|"WebSocket, live"| pages
+  worker <-->|"blurred pictures,<br/>once for each vehicle"| gemini["Gemini"]
+  server <-->|"question, short records,<br/>a few vehicle crops"| router["Nemotron on OpenRouter"]

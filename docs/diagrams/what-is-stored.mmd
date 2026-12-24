@@ -1,0 +1,28 @@
+erDiagram
+  CAMERAS ||--o{ EVENTS : records
+  EVENTS ||--o{ ALERTS : raises
+  REPORTS ||--o{ ALERTS : matches
+  CAMERAS {
+    text name
+    text source
+    json sides "road sides and directions"
+  }
+  EVENTS {
+    text event_id "one pass of one vehicle"
+    text vehicle_type
+    text plate_text
+    text make
+    text model
+    text colour
+    json details "damage, decoration, close-ups"
+    json images "four files"
+  }
+  REPORTS {
+    text plate
+    text make
+    text status "searching or caught"
+  }
+  ALERTS {
+    text level "how sure the match is"
+    text status
+  }

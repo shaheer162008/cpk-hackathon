@@ -1,0 +1,12 @@
+sequenceDiagram
+  actor Visitor
+  participant Website
+  participant Service
+  Visitor->>Website: Email and password
+  Website->>Service: Play the login videos once
+  Website-->>Visitor: Live Camera page
+  loop Each picture
+    Service-->>Visitor: Picture with boxes
+    Service-->>Visitor: New vehicles, alerts, delay
+  end
+  Service-->>Visitor: The video has finished

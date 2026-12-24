@@ -1,0 +1,10 @@
+flowchart LR
+  q["laal gari dikhao"] --> words{"Do simple words<br/>say it all?"}
+  words -->|"yes"| first["Our code reads<br/>the records first"]
+  words -->|"no"| model
+  first --> model["Model"]
+  model <-->|"tools that only read:<br/>find, count, look, reports"| records[("Records")]
+  model --> check{"Is every plate, number<br/>and time in the records?"}
+  check -->|"yes"| answer["Answer with<br/>vehicles to click"]
+  check -->|"no"| own["Our own short answer<br/>from the records"] --> answer
+  model -.->|"model down or limit reached"| plain["Search by simple words"] --> answer

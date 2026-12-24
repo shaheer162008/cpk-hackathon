@@ -1,0 +1,7 @@
+flowchart LR
+  report["Operator reports a plate,<br/>or make, model and colour"] --> list["Stolen list"]
+  seen["Each saved vehicle"] --> compare{"Match?"}
+  list --> compare
+  compare -->|"exact plate, nearly the same<br/>plate, or same description"| alert["Red panel on every page,<br/>until somebody answers"]
+  alert --> right["Confirmed: mark as caught"]
+  alert --> wrong["Not this one"]

@@ -1,0 +1,13 @@
+flowchart TB
+  subgraph city["Many cameras: planned"]
+    subgraph junction["Computer at a junction"]
+      c1["Camera 1"] --> s1["Pipeline copy 1"]
+      c2["Camera 2"] --> s2["Pipeline copy 2"]
+      c3["Camera 3"] --> s3["Pipeline copy 3"]
+    end
+    more["More junctions"]
+    manager["Manager: starts one copy<br/>for each camera"] -.-> junction
+    junction -->|"records and pictures, no video"| db[("Supabase: PostgreSQL<br/>and picture storage")]
+    more --> db
+    db --> center["Control room dashboard<br/>one stolen list for all cameras"]
+  end
