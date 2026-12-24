@@ -70,6 +70,8 @@ These are two short clips. Another road, camera or light will give other numbers
 | Done | Wrong-way flag. Tested with the clip played backwards, which Settings can do: most records are flagged, and none when it plays forwards |
 | Done | The login videos play once after login. A clip that plays again keeps its records and is not sent to Gemini again |
 | Not yet | A test with a real RTSP camera on a road |
+| Planned | Alerts to the police. Today an alert goes to the operator. In future, an alert that the operator has confirmed can go straight to the police |
+| Planned | Every vehicle type as good as cars. The system works best on cars today, and will be extended to every type |
 | Not yet | Enough Qingqi pictures to learn them as well as rickshaws |
 | Not yet | More of the vehicles behind trees on the far side |
 
