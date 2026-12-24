@@ -67,6 +67,16 @@ export function saysWrongWay(question: string): boolean {
   return /\b(ult[ia]|gh?ala+t|wrong)\s?(side|taraf|way|direction)\b/i.test(question);
 }
 
+/** What a question wants to see on the vehicle: "tooti hui gari", "sticker wali van". */
+export function showsIn(question: string): "damage" | "decoration" | null {
+  if (/\b(damaged?|dent(s|ed)?|scratch(es|ed)?|broken|toot[aiey]+|thuk[iey]+)\b/i.test(question)) {
+    return "damage";
+  }
+  const added =
+    /\b(stickers?|decorat(ed|ions?)|truck art|calligraphy|banner|likh[aiey]+|saj[aiey]+)\b/i;
+  return added.test(question) ? "decoration" : null;
+}
+
 export function plateStatusIn(question: string): "read" | "unclear" | "missing" | null {
   if (!/\bplates?\b/i.test(question)) return null;
   if (/\b(without|no|bina|bagh?air|begh?air)\b/i.test(question)) return "missing";

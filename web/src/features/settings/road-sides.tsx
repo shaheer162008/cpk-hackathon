@@ -72,7 +72,7 @@ export function RoadSides({ camera, active }: { camera: Camera; active: boolean 
       <div className="flex items-center justify-between gap-6 border-t px-4 py-3 text-sm">
         <p className="text-muted-foreground">
           {!camera.road_auto
-            ? "You set these lines by hand. Drag a corner to change them."
+            ? "These lines were set by hand. Drag a corner to change them."
             : camera.road_vehicles > 0
               ? `Found by itself from ${camera.road_vehicles} vehicles. Drag a corner to change the lines.`
               : "The lines appear by themselves after about 12 vehicles."}

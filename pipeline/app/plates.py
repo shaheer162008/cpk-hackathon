@@ -102,6 +102,10 @@ class PlateVote:
         if other.together and other.confirmed >= self.confirmed:
             self.together, self.confirmed = other.together, other.confirmed
 
+    def trim(self, most: int = 60) -> None:
+        """Keep the clearest reads. Only those decide, and a clip can play very often."""
+        self.reads = sorted(self.reads, key=lambda r: -r.weight)[:most]
+
     def _winner(self) -> tuple[str, float]:
         """Vote on the length first, then on each character."""
         limit = max(r.weight for r in self.reads) * self.rules.clear_enough

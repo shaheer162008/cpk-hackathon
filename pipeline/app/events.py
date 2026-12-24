@@ -11,7 +11,7 @@ from functools import partial
 from itertools import pairwise
 from queue import Empty, SimpleQueue
 from statistics import median
-from typing import Protocol
+from typing import ClassVar, Protocol
 from uuid import uuid4
 
 import numpy as np
@@ -151,6 +151,11 @@ def _against(path: Path, direction: str) -> bool | None:
 
 @dataclass(eq=False)
 class Vehicle:
+    RECENT: ClassVar[int] = 300
+    """Pictures that say which side it is on. A clip that plays often must not add up for ever."""
+    PLAYS: ClassVar[int] = 9
+    """Plays of a clip that say whether it drives the wrong way."""
+
     started_at: datetime
     last_seen_at: datetime
     last_t: float
@@ -250,7 +255,19 @@ class Vehicle:
     @property
     def side(self) -> Side | None:
         """The side it was seen on most. The sides touch, so a single picture can be wrong."""
-        return max(self.on, key=self.on.count) if self.on else None
+        names = [side.side_id for side in self.on]
+        if not names:
+            return None
+        most = max(dict.fromkeys(names), key=names.count)
+        return next(side for side in reversed(self.on) if side.side_id == most)
+
+    def trim(self) -> None:
+        """Forget what later plays of a clip have made superfluous."""
+        del self.on[: -self.RECENT]
+        self.bike_scores = sorted(self.bike_scores)[-3:]
+        for loop in sorted(self.whole)[: -self.PLAYS]:
+            del self.whole[loop]
+        self.plate.trim()
 
     def wrong_way(self) -> bool:
         """Moved clearly against the normal direction of its side of the road.
@@ -643,6 +660,7 @@ class EventManager:
                 old.whole[loop].add(t, box)
         for kind, value in new.kinds.items():
             old.kinds[kind] += value
+        old.trim()
         return old
 
     def _look_at_types(self, frame: Image, seen: list[tuple[Vehicle, Detection]]) -> None:

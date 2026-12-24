@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     data_dir: Path = PIPELINE / "data"
     models_dir: Path = PIPELINE / "models"
     default_video: Path = ROOT / "test-footage" / "pakistan-road-01.mp4"
+    clear_video: Path = ROOT / "test-footage" / "road-cars-01.mp4"
+    """Optional. Shows what the system reads when the footage is clear."""
 
     @property
     def videos_allowed(self) -> bool:

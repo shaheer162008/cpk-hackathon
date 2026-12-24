@@ -1,14 +1,33 @@
 import { Confidence } from "@/components/plate";
 import { Badge } from "@/components/ui/badge";
-import { TYPE_NAMES, capital, makeAndModel } from "@/lib/format";
-import type { Vehicle } from "@/lib/types";
+import { NOT_CONFIRMED, TYPE_NAMES, capital, makeAndModel } from "@/lib/format";
+import type { Details, Vehicle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const UNKNOWN = {
-  pending: "Make pending",
-  done: "Make not visible",
-  failed: "Make not available",
-};
+/** Why a vehicle has no name. A picture that is not clear enough is said plainly, never guessed. */
+function Unnamed({ status }: { status: Details["status"] }) {
+  return status === "done" ? (
+    <strong className="font-semibold text-foreground" title={NOT_CONFIRMED}>
+      Make not confirmed
+    </strong>
+  ) : (
+    { pending: "Make pending", failed: "Make not available" }[status]
+  );
+}
+
+/** Damage and what the owner has added, such as a sticker. Nothing when the AI saw neither. */
+function VehicleMarks({ vehicle }: { vehicle: Vehicle }) {
+  const { damage, decoration } = vehicle.details;
+  const marks = [
+    { name: "Damage", seen: damage },
+    { name: "Decoration", seen: decoration },
+  ].filter((mark) => mark.seen.length > 0);
+  return marks.map(({ name, seen }) => (
+    <span key={name} className="line-clamp-2 text-xs text-muted-foreground" title="AI estimate">
+      <span className="font-medium text-foreground">{name}</span> {seen.join(", ")}
+    </span>
+  ));
+}
 
 /**
  * What a vehicle is, in two lines: "Suzuki Mehran" and under it "Car 92%, white". While the make
@@ -34,9 +53,10 @@ export function VehicleName({ vehicle, className }: { vehicle: Vehicle; classNam
         {details.sample && <Badge variant="outline">Sample</Badge>}
       </span>
       <span className="text-sm text-muted-foreground">
-        {name ? type : UNKNOWN[details.status]}
+        {name ? type : <Unnamed status={details.status} />}
         {details.colour && `, ${details.colour}`}
       </span>
+      <VehicleMarks vehicle={vehicle} />
     </span>
   );
 }
@@ -45,7 +65,6 @@ export function VehicleName({ vehicle, className }: { vehicle: Vehicle; classNam
 export function MakeAndModel({ vehicle }: { vehicle: Vehicle }) {
   const { details } = vehicle;
   const name = makeAndModel(details);
-  const waiting = { pending: "Pending", done: "Not visible", failed: "Not available" };
   return (
     <span className="flex flex-col gap-0.5">
       <span
@@ -55,12 +74,17 @@ export function MakeAndModel({ vehicle }: { vehicle: Vehicle }) {
         )}
         title={name && details.certainty ? `AI estimate: ${details.certainty}` : undefined}
       >
-        {name ?? <span className="text-muted-foreground">{waiting[details.status]}</span>}
+        {name ?? (
+          <span className="text-muted-foreground">
+            <Unnamed status={details.status} />
+          </span>
+        )}
         {details.sample && <Badge variant="outline">Sample</Badge>}
       </span>
       {details.colour && (
         <span className="text-sm text-muted-foreground">{capital(details.colour)}</span>
       )}
+      <VehicleMarks vehicle={vehicle} />
     </span>
   );
 }

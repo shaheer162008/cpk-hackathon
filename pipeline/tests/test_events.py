@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 
 from app.contracts import Side, VehicleType
-from app.events import Change, EventManager, Path, _against
+from app.events import Change, EventManager, Path, Vehicle, _against
 from app.tracking import Detection, merge_doubles
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
@@ -108,3 +108,17 @@ def test_two_boxes_on_one_vehicle_become_one() -> None:
     bike = Detection("bike", 0.7, (490, 150, 560, 302))
     behind = Detection("bike", 0.6, (495, 120, 545, 230))
     assert merge_doubles([car, truck, wheel, bike, behind]) == [car, bike, behind]
+
+
+def test_a_clip_that_plays_often_does_not_add_up() -> None:
+    near, far = side(side_id="near"), side(side_id="far", name="Far")
+    manager = EventManager(NoPlates(), AlwaysCar(), [near])
+    drive(manager, 50, 350)
+    vehicle = manager.finish()[-1].vehicle
+    vehicle.on = [far] * 400 + [near] * 250 + [far] * 50
+    vehicle.whole = {loop: Path() for loop in range(40)}
+    assert vehicle.side == far
+    vehicle.trim()
+    assert vehicle.side == near  # Only the latest pictures decide.
+    assert len(vehicle.on) == Vehicle.RECENT
+    assert list(vehicle.whole) == list(range(40 - Vehicle.PLAYS, 40))

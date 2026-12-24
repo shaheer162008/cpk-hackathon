@@ -3,7 +3,15 @@ from pathlib import Path
 
 import pytest
 
-from app.contracts import CaptureEvent, Images, PlateResult, PlateStatus, ReportInput, VehicleType
+from app.contracts import (
+    CaptureEvent,
+    Details,
+    Images,
+    PlateResult,
+    PlateStatus,
+    ReportInput,
+    VehicleType,
+)
 from app.store import Store
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
@@ -57,3 +65,10 @@ def test_a_wrong_match_stays_away_until_the_plate_is_certain(store: Store) -> No
     assert again and (again.status, again.level) == ("open", "exact")
     store.handle_alert(first.alert_id, "dismissed", NOW)
     assert store.raise_alert(report, "e", "exact", NOW) is None
+
+
+def test_vehicles_are_found_by_damage_and_stickers(store: Store) -> None:
+    assert store.events(shows="damage")[1] == store.events(text="damage")[1] == 0
+    store.save_details("e", Details(status="done", decoration=["Sticker on the roof"]))
+    assert store.events(shows="decoration")[1] == store.events(text="sticker")[1] == 1
+    assert store.events(shows="damage")[1] == store.events(text="decoration")[1] == 0

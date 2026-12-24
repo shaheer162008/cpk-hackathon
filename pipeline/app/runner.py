@@ -3,7 +3,7 @@
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from functools import partial
@@ -71,22 +71,24 @@ class Runner:
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
-    def start(self, camera: Camera, *, once: bool = False) -> PipelineStatus:
-        """`once` plays a video one time instead of in a loop."""
+    def start(self, *cameras: Camera, once: bool = False) -> PipelineStatus:
+        """`once` plays each video one time, one after the other, instead of one in a loop."""
         with self._lock:
             if self.running:
                 raise RuntimeError("the pipeline is already running")
             self._stop.clear()
-            if camera.reverse:
-                # Shown with the live picture, every record and every alert of this run.
-                camera = camera.model_copy(update={"name": f"{camera.name} (Test)"})
+            # Shown with the live picture, every record and every alert of a reversed run.
+            cameras = tuple(
+                c.model_copy(update={"name": f"{c.name} (Test)"}) if c.reverse else c
+                for c in cameras
+            )
             self._status = PipelineStatus(
                 details=self._status.details, details_detail=self._status.details_detail
             )
             self._set(
                 state="starting",
-                camera_id=camera.camera_id,
-                camera_name=camera.name,
+                camera_id=cameras[0].camera_id,
+                camera_name=cameras[0].name,
                 run_id=str(uuid4()),
                 once=once,
                 detail="Loading the models",
@@ -94,7 +96,7 @@ class Runner:
                 plates="starting",
             )
             self._thread = threading.Thread(
-                target=self._run, args=(camera,), name="pipeline", daemon=True
+                target=self._run, args=(cameras,), name="pipeline", daemon=True
             )
             self._thread.start()
             return self._status
@@ -136,15 +138,43 @@ class Runner:
                 self._models = Models.load(self._settings.models_dir)
             return self._models
 
-    def _run(self, camera: Camera) -> None:
-        source: Source | None = None
+    def _run(self, cameras: Sequence[Camera]) -> None:
         try:
             models = self._load()
             models.wake()
-            source = None if self._stop.is_set() else self._open(camera)
-            if source is None:
-                self._set(state="idle", detection="ready", plates="ready", detail=None)
-                return
+            counted, ended = 0, False
+            for number, camera in enumerate(cameras):
+                if number:
+                    self._set(
+                        camera_id=camera.camera_id,
+                        camera_name=camera.name,
+                        run_id=str(uuid4()),
+                        counted=0,
+                    )
+                ended = self._play(camera, models)
+                counted += self._status.counted
+                if not ended:
+                    break
+            self._set(
+                state="idle",
+                detection="ready",
+                plates="ready",
+                fps=0,
+                delay_ms=0,
+                counted=counted,
+                detail="The video has finished" if ended else None,
+            )
+        except Exception as error:
+            log.exception("the pipeline stopped because of an error")
+            reason = str(error) if isinstance(error, SourceError) else "Unexpected error, see logs"
+            self._set(state="error", detail=reason, detection="error", plates="off", fps=0)
+
+    def _play(self, camera: Camera, models: Models) -> bool:
+        """Watch one camera or video. True when a video came to its end."""
+        source = None if self._stop.is_set() else self._open(camera)
+        if source is None:
+            return False
+        try:
             self._set(
                 state="running",
                 detail=None,
@@ -161,17 +191,9 @@ class Runner:
                     self._wait_for_viewer()
                 source.start()
                 self._watch(camera, source, models, checks, saving)
-            detail = "The video has finished" if source.ended else None
-            self._set(
-                state="idle", detection="ready", plates="ready", fps=0, delay_ms=0, detail=detail
-            )
-        except Exception as error:
-            log.exception("the pipeline stopped because of an error")
-            reason = str(error) if isinstance(error, SourceError) else "Unexpected error, see logs"
-            self._set(state="error", detail=reason, detection="error", plates="off", fps=0)
+            return source.ended
         finally:
-            if source:
-                source.stop()
+            source.stop()
 
     def _wait_for_viewer(self, seconds: float = 5.0) -> None:
         """A video that plays once must not begin before the page that shows it is open."""

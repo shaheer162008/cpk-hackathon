@@ -193,7 +193,7 @@ function Services({ searchReady }: { searchReady: boolean }) {
     },
     {
       name: "Search AI",
-      state: data?.state ?? "off",
+      state: searchReady ? (data?.state ?? "starting") : "off",
       detail: searchReady ? data?.detail : "Add OPEN_ROUTER to .env",
     },
   ];

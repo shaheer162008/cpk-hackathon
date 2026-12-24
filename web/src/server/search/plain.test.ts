@@ -94,6 +94,11 @@ test("only a real plate is taken for a plate", () => {
     expect(filtersIn(question).plate, question).toBeUndefined();
   }
   expect(filtersIn("salam")).toEqual({});
+  expect(filtersIn("sticker wali van dikhao")).toEqual({
+    vehicle_type: ["van"],
+    shows: "decoration",
+  });
+  expect(filtersIn("tooti hui gariyan")).toEqual({ shows: "damage" });
 });
 
 test("a short next question keeps its subject", () => {
@@ -140,7 +145,7 @@ test("a car with the details of the motorcycle before it is left out", async () 
   });
   const answer = await plainSearch(["kaali gari dikhao"], -300);
   expect(answer.vehicles.map((v) => v.details.model)).toEqual(["Mira"]);
-  expect(answer.text).toBe("1 vehicle found.");
+  expect(answer.text).toBe("1 vehicle mili hai.");
 });
 
 test("days and parts of the day are understood in local time", () => {

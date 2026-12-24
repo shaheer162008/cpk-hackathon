@@ -188,22 +188,19 @@ class Store:
         return camera
 
     def save_camera(self, camera: Camera) -> Camera:
-        with self._lock:
-            if camera.play_at_login:
-                self._run("UPDATE cameras SET play_at_login = 0")  # Only one plays at login.
-            self._run(
-                "UPDATE cameras SET name = ?, sides = ?, road_auto = ?, road_vehicles = ?, "
-                "reverse = ?, play_at_login = ? WHERE camera_id = ?",
-                [
-                    camera.name,
-                    _sides(camera.sides),
-                    camera.road_auto,
-                    camera.road_vehicles,
-                    camera.reverse,
-                    camera.play_at_login,
-                    camera.camera_id,
-                ],
-            )
+        self._run(
+            "UPDATE cameras SET name = ?, sides = ?, road_auto = ?, road_vehicles = ?, "
+            "reverse = ?, play_at_login = ? WHERE camera_id = ?",
+            [
+                camera.name,
+                _sides(camera.sides),
+                camera.road_auto,
+                camera.road_vehicles,
+                camera.reverse,
+                camera.play_at_login,
+                camera.camera_id,
+            ],
+        )
         return camera
 
     def set_source(self, camera_id: str, source: str) -> None:
@@ -270,6 +267,7 @@ class Store:
         run_id: str | None = None,
         wrong_way: bool | None = None,
         details: str | None = None,
+        shows: str | None = None,
         since: datetime | None = None,
         until: datetime | None = None,
         oldest_first: bool = False,
@@ -285,7 +283,8 @@ class Store:
 
         for word in (text or "").split():
             columns = ("plate_text", "vehicle_type", "camera_name", "make", "model", "colour")
-            likes = [f"{c} LIKE ? ESCAPE '\\'" for c in columns] + ["details LIKE ? ESCAPE '\\'"]
+            seen = "json_extract(details, '$.damage', '$.decoration')"
+            likes = [f"{c} LIKE ? ESCAPE '\\'" for c in (*columns, seen)]
             names = [n for n in alike(word) if n != word.lower()]
             likes += ["colour LIKE ? ESCAPE '\\'"] * len(names)
             words = [word] * (len(columns) + 1) + names
@@ -311,6 +310,8 @@ class Store:
                 add(f"{column} = ?", value)
         if wrong_way is not None:
             add("wrong_way = ?", wrong_way)
+        if shows:
+            add("json_array_length(details, ?) > 0", f"$.{shows}")
         if since:
             add("last_seen_at >= ?", since.isoformat())
         if until:

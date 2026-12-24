@@ -56,6 +56,8 @@ class Details(_Model):
     colour: str | None = None
     damage: list[str] = []
     decoration: list[str] = []
+    pictures: dict[str, str] = {}
+    """A close-up of a damage or decoration, by its text. Paths under /media."""
     certainty: Literal["high", "medium", "low"] | None = None
     """The AI's own estimate. It is not a measured score."""
     sample: bool = False

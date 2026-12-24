@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { pipelineFetch, pipelineJson } from "../pipeline";
 import type { Report, Stats, Vehicle, VehicleList } from "@/lib/types";
+import { Facts } from "./check";
 import { GARI_TYPES, colourIn, isMotorcycle } from "./words";
 
 /** The agent only reads. Each tool asks the pipeline service, never the database file. */
@@ -40,6 +41,7 @@ const Find = z.object({
   model: z.string().max(40).nullish(),
   plate_status: z.enum(["read", "unclear", "missing"]).nullish(),
   wrong_way: z.boolean().nullish(),
+  shows: z.enum(["damage", "decoration"]).nullish(),
   since: z.string().max(40).nullish(),
   until: z.string().max(40).nullish(),
   oldest_first: z.boolean().nullish(),
@@ -72,6 +74,12 @@ export const TOOLS = [
         model: { type: "string", description: "Such as Mehran" },
         plate_status: { type: "string", enum: ["read", "unclear", "missing"] },
         wrong_way: { type: "boolean", description: "true for vehicles that drove the wrong way" },
+        shows: {
+          type: "string",
+          enum: ["damage", "decoration"],
+          description:
+            "damage for vehicles with a visible dent, scratch or broken part, decoration for stickers, writing or truck art",
+        },
         text: {
           type: "string",
           description: "Free text over plate, colour, make, model, damage and decoration",
@@ -149,6 +157,10 @@ function toWords(utc: string, offset: number): string {
 export class Toolbox {
   /** Short ids are easier for the model to repeat than long ones. */
   readonly seen = new Map<string, Vehicle>();
+  /** What the tools said so far. The answer of the model may claim nothing else. */
+  readonly facts = new Facts();
+  /** The last result in our own words, for when the model's answer cannot be shown. */
+  summary: { english: string; urdu: string } | null = null;
 
   /** `gari` is true when the question says "gari", which means a car and never a motorcycle. */
   constructor(
@@ -163,6 +175,14 @@ export class Toolbox {
     } catch {
       return { text: "The arguments are not valid JSON.", did: "Search" };
     }
+    const answer = await this.run(name, input);
+    if (answer.text.startsWith("{") || answer.text.startsWith("[")) {
+      this.facts.learn(JSON.parse(answer.text));
+    }
+    return answer;
+  }
+
+  private async run(name: string, input: unknown): Promise<ToolAnswer> {
     switch (name) {
       case "find_vehicles":
         return this.find(input);
@@ -183,7 +203,7 @@ export class Toolbox {
     const f = read.data;
     const limit = f.limit ?? 8;
     const query = new URLSearchParams({ limit: "200" });
-    for (const name of ["plate", "make", "model", "plate_status"] as const) {
+    for (const name of ["plate", "make", "model", "plate_status", "shows"] as const) {
       if (f[name]) query.set(name, f[name]);
     }
     if (f.colour) query.set("colour", colourIn(f.colour) ?? f.colour);
@@ -211,11 +231,12 @@ export class Toolbox {
       vehicles: vehicles.map((v) => this.brief(v)),
     };
     const did = `Searched the records, ${total} found`;
-    if (vehicles.length >= 3 || !(f.colour || f.make || f.model || f.text)) {
+    this.describe(vehicles, total);
+    if (vehicles.length >= 3 || !(f.colour || f.make || f.model || f.text || f.shows)) {
       return { text: JSON.stringify(result), found: vehicles, total, did };
     }
     // Vehicles without details yet cannot match a colour or make. Their pictures can.
-    for (const name of ["colour", "make", "model", "q"]) query.delete(name);
+    for (const name of ["colour", "make", "model", "shows", "q"]) query.delete(name);
     query.set("details", "pending");
     query.set("limit", "12");
     const pending = await pipelineJson<VehicleList>(`/vehicles?${query}`);
@@ -231,6 +252,25 @@ export class Toolbox {
       found: vehicles,
       total,
       did: pending.total ? `${did}, ${pending.total} without details` : did,
+    };
+  }
+
+  /** Keeps the counts an answer may give, such as "2 of them are vans", and our own sentence. */
+  private describe(vehicles: Vehicle[], total: number) {
+    const groups = new Map<string, number>();
+    for (const v of vehicles) {
+      const { colour, make, model } = v.details;
+      for (const group of [v.vehicle_type, v.plate.status, colour, make, model, v.wrong_way]) {
+        groups.set(String(group), (groups.get(String(group)) ?? 0) + 1);
+      }
+    }
+    this.facts.count(vehicles.length, ...groups.values());
+    const more = total > vehicles.length;
+    this.summary = {
+      english: `${total === 1 ? "1 vehicle" : `${total || "No"} vehicles`} found.${more ? ` The ${vehicles.length} newest are shown.` : ""}`,
+      urdu: total
+        ? `${total} ${total === 1 ? "vehicle mili hai" : "vehicles mili hain"}.${more ? ` Sab se nayi ${vehicles.length} neeche hain.` : ""}`
+        : "Koi vehicle nahi mili.",
     };
   }
 
@@ -291,6 +331,10 @@ export class Toolbox {
     );
     const { vehicles, wrong_way, by_type, by_plate, by_colour, by_make, by_camera, reports } =
       stats;
+    this.summary = {
+      english: `${vehicles} vehicles are recorded.`,
+      urdu: `${vehicles} vehicles record hui hain.`,
+    };
     return {
       text: JSON.stringify({
         vehicles,
@@ -308,6 +352,12 @@ export class Toolbox {
 
   private async reports(): Promise<ToolAnswer> {
     const { reports } = await pipelineJson<{ reports: Report[] }>("/reports");
+    const caught = reports.filter((r) => r.status === "caught").length;
+    this.facts.count(reports.length, caught, reports.length - caught);
+    this.summary = {
+      english: `Reported stolen: ${reports.length}. Caught: ${caught}.`,
+      urdu: `Chori ki reports: ${reports.length}. Pakri gayi: ${caught}.`,
+    };
     const text = JSON.stringify(
       reports.slice(0, 20).map((r) => ({
         plate: r.plate,

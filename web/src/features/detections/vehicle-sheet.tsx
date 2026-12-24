@@ -15,7 +15,15 @@ import {
 } from "@/components/ui/sheet";
 import { ReportDialog } from "@/features/flag/report-dialog";
 import { useLive } from "@/features/live/live-provider";
-import { TYPE_NAMES, capital, dayAndTime, duration, makeAndModel, percent } from "@/lib/format";
+import {
+  NOT_CONFIRMED,
+  TYPE_NAMES,
+  capital,
+  dayAndTime,
+  duration,
+  makeAndModel,
+  percent,
+} from "@/lib/format";
 import type { Details, Vehicle } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -129,7 +137,7 @@ function Facts({ details, type }: { details: Details; type: string }) {
   const seen = details.status === "done";
   const empty = details.status === "pending" ? "Pending" : "Not available";
   const one = (value: string | null) => (seen && value ? capital(value) : null);
-  const list = (values: string[]) => (seen ? capital(values.join(", ")) || "None seen" : empty);
+  const unsure = seen && !(details.make && details.model);
   const main = [
     ["Make", one(details.make)],
     ["Model", one(details.model)],
@@ -154,22 +162,49 @@ function Facts({ details, type }: { details: Details; type: string }) {
             <dd
               className={cn(
                 "wrap-break-word",
-                value ? "text-lg leading-snug font-semibold" : "text-sm text-muted-foreground",
+                value ? "text-lg leading-snug font-semibold" : "text-sm",
+                !value && (seen ? "font-semibold" : "text-muted-foreground"),
               )}
             >
-              {value ?? (seen ? "Not visible" : empty)}
+              {value ?? (seen ? "Not confirmed" : empty)}
             </dd>
           </div>
         ))}
       </dl>
+      {unsure && <p className="text-sm font-semibold">{NOT_CONFIRMED}</p>}
       <Rows
         rows={[
           ["Type", type],
-          ["Damage", list(details.damage)],
-          ["Decoration", list(details.decoration)],
+          ["Damage", <Marks key="damage" details={details} seen={details.damage} empty={empty} />],
+          [
+            "Decoration",
+            <Marks key="decoration" details={details} seen={details.decoration} empty={empty} />,
+          ],
         ]}
       />
     </section>
+  );
+}
+
+/** Each damage or sticker with its own close-up, like the plate. */
+function Marks({ details, seen, empty }: { details: Details; seen: string[]; empty: string }) {
+  if (details.status !== "done") return empty;
+  if (seen.length === 0) return "None seen";
+  return (
+    <ul className="flex flex-col gap-3">
+      {seen.map((what) => (
+        <li key={what} className="flex flex-col gap-1.5">
+          {details.pictures[what] && (
+            <VehiclePicture
+              path={details.pictures[what]}
+              alt={what}
+              className="h-24 w-full ring-1 ring-border"
+            />
+          )}
+          {capital(what)}
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -60,7 +60,7 @@ export function LiveView({ className }: { className?: string }) {
               {status?.state === "error"
                 ? status.detail
                 : finished
-                  ? `${status.counted} vehicles were recorded. The video plays again after the next login.`
+                  ? `${status.counted} vehicles were seen. It plays again after the next login.`
                   : "Start the pipeline from Settings."}
             </EmptyDescription>
           </EmptyHeader>

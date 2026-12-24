@@ -27,6 +27,9 @@ export const DIRECTION_NAMES: Record<Direction, string> = {
   any: "Any direction",
 };
 
+/** Shown instead of a guess. */
+export const NOT_CONFIRMED = "Not confirmed: the picture is not clear enough";
+
 /** "Suzuki Mehran", or null while neither is known. */
 export function makeAndModel(vehicle: Pick<Details, "make" | "model">): string | null {
   return [vehicle.make, vehicle.model].filter(Boolean).join(" ") || null;

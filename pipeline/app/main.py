@@ -30,7 +30,7 @@ from app.contracts import (
     ReportInput,
     VehicleType,
 )
-from app.default_camera import DEFAULT_CAMERA, DEFAULT_ROAD_VEHICLES, DEFAULT_SIDES
+from app.default_camera import default_cameras
 from app.details import DetailsWorker
 from app.images import jpeg
 from app.live import Hub, ticket_is_valid
@@ -76,23 +76,15 @@ details = DetailsWorker(settings, store, find_plate, _details_saved, runner.set_
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     hub.attach()
-    if store.camera(DEFAULT_CAMERA) is None and settings.videos_allowed:
-        camera = Camera(
-            camera_id=DEFAULT_CAMERA,
-            name="Main Road",
-            source_kind="video",
-            source_label=settings.default_video.name,
-            sides=DEFAULT_SIDES,
-            road_vehicles=DEFAULT_ROAD_VEHICLES,
-            play_at_login=True,
-            is_default=True,
-        )
-        store.add_camera(camera, str(settings.default_video), datetime.now(UTC))
-    elif settings.videos_allowed:
-        # The folder may have moved since the database was made.
-        store.set_source(DEFAULT_CAMERA, str(settings.default_video))
+    if settings.videos_allowed:
+        for camera, video in default_cameras(settings.default_video, settings.clear_video):
+            if store.camera(camera.camera_id) is None:
+                store.add_camera(camera, str(video), datetime.now(UTC))
+            else:
+                # The folder may have moved since the database was made.
+                store.set_source(camera.camera_id, str(video))
     details.start()
-    if _login_video():
+    if _login_videos():
         runner.prepare()
     yield
     details.stop()
@@ -137,21 +129,23 @@ def start(chosen: StartInput) -> PipelineStatus:
         raise HTTPException(409, "The pipeline is already running") from error
 
 
-def _login_video() -> Camera | None:
-    """The video that plays once after a login. None in production."""
+def _login_videos() -> list[Camera]:
+    """The videos that play once after a login, one after the other. None in production."""
     if not settings.videos_allowed:
-        return None
-    return next((c for c in store.cameras() if c.play_at_login and c.source_kind == "video"), None)
+        return []
+    chosen = [c for c in store.cameras() if c.play_at_login and c.source_kind == "video"]
+    there = [c for c in chosen if Path(store.camera_source(c.camera_id)).is_file()]
+    return there or chosen[:1]  # Playing a missing one tells the operator what is wrong.
 
 
 @app.post("/pipeline/play-once", dependencies=allowed)
 def play_once() -> PipelineStatus:
     """The website calls this after a login. Does nothing when something already runs."""
-    camera = _login_video()
-    if camera is None:
+    videos = _login_videos()
+    if not videos:
         return runner.status
     try:
-        return runner.start(camera, once=True)
+        return runner.start(*videos, once=True)
     except RuntimeError:
         return runner.status
 
@@ -294,6 +288,7 @@ def vehicles(
     run_id: str | None = None,
     wrong_way: bool | None = None,
     details: Literal["pending", "done", "failed"] | None = None,
+    shows: Literal["damage", "decoration"] | None = None,
     since: datetime | None = None,
     until: datetime | None = None,
     oldest_first: bool = False,
@@ -312,6 +307,7 @@ def vehicles(
         run_id=run_id,
         wrong_way=wrong_way,
         details=details,
+        shows=shows,
         since=since.astimezone(UTC) if since else None,
         until=until.astimezone(UTC) if until else None,
         oldest_first=oldest_first,

@@ -14,6 +14,8 @@ export type Details = {
   colour: string | null;
   damage: string[];
   decoration: string[];
+  /** A close-up of a damage or decoration, by its text. */
+  pictures: Record<string, string>;
   certainty: "high" | "medium" | "low" | null;
   sample: boolean;
 };
@@ -61,7 +63,7 @@ export type Camera = {
   source_label: string;
   sides: Side[];
   reverse: boolean;
-  /** Plays once each time somebody logs in. True for one video at most. */
+  /** Plays once each time somebody logs in. Several play one after the other. */
   play_at_login: boolean;
   /** The lines follow the traffic. False once the operator has drawn them. */
   road_auto: boolean;

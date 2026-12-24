@@ -43,6 +43,7 @@ A system for a hackathon that digitally records every vehicle a road camera sees
 | `web/AGENTS.md` | Only the Next.js project in `web/`. Next.js writes part of it. This version of Next.js differs from older ones, so read it before writing code there |
 | `CLAUDE.md`, `GEMINI.md`, `web/CLAUDE.md` | One line each, so that Claude Code and Antigravity load the files above. Put no instructions in them |
 | `README.md` | How to set up and run what exists |
+| `docs/architecture.md` | Diagrams of the system, for outsiders. What is built and what is planned |
 
 ## 3. How it fits together
 ```
@@ -64,7 +65,7 @@ default video (loop) or RTSP camera
 **Stack:** Next.js, TypeScript and Tailwind in `web/` (npm); Python with uv, FastAPI, Ultralytics YOLO, OpenVINO and ONNX plate models in `pipeline/`; SQLite. Ultralytics YOLO is AGPL-3.0: closed or commercial use needs their licence.
 
 ## 4. Pipeline 1
-**Start and stop.** The user starts and stops the pipeline from Settings, after choosing a source. It starts by itself in one case only: after a login one video plays **one time**, so that a reviewer sees vehicles arrive live. That page is Live Camera. A refresh does not start it again, and it changes nothing when a camera or video already runs. Settings says which video, or none. The sources:
+**Start and stop.** The user starts and stops the pipeline from Settings, after choosing a source. It starts by itself in one case only: after a login the login videos play **one time**, one after the other, so that a reviewer sees vehicles arrive live. That page is Live Camera. A refresh does not start it again, and it changes nothing when a camera or video already runs. Settings says which videos, or none. By default they are the Karachi clip and then a clearer British one, because clear footage shows what the system can read. Say openly that the quality of the footage is the limit. The sources:
 - the default video, or one added by drag and drop, played in a loop as if it were a live camera; for development and demo only
 - an RTSP URL
 
@@ -100,7 +101,7 @@ Every category and every plate is shown with its own confidence, as the model ga
 - Videos are read with PyAV, not OpenCV. OpenCV turns the HDR videos of phones white, which hides plates, and is ten times slower.
 - A motorcycle is told apart by its rider. The detector often splits a motorcycle or hides it behind another one, but it finds the rider. One rider means one motorcycle.
 - Colours are compared by hue more than by brightness, because haze and shade change the brightness.
-- When a video plays again, the same moment shows the same vehicle, so its record goes on instead of a new one. This also holds for a new run, such as after the next login: `pipeline/app/clips.py` remembers the vehicles of each clip. So nothing is recorded twice, nothing is deleted, Gemini is not asked again, and a stolen vehicle still alerts each time.
+- When a video plays again, the same moment shows the same vehicle, so its record goes on instead of a new one. This also holds for a new run, such as after the next login: `pipeline/app/clips.py` remembers the vehicles of each clip. So nothing is recorded twice, nothing is deleted, Gemini is not asked again, and a stolen vehicle still alerts each time. What is remembered has a fixed size (`Vehicle.trim`), otherwise every login makes the live video slower.
 - The true list in `pipeline/evaluation/` is only for measuring. The pipeline must never read it.
 
 **The road.** The system finds the road and its directions from how vehicles move. Settings shows the lines, they can be dragged, and "Find the road again" starts over. Vehicles are recorded on every side; no side can be switched off. Where a plate is too far or hidden, the answer is "unclear". A parked vehicle does not pass the camera, so it is not counted.
@@ -112,7 +113,7 @@ Every category and every plate is shown with its own confidence, as the model ga
 ## 5. Pipeline 2: vehicle details with Gemini
 Pipeline 2 is a Gemini model, with no training. It runs inside the pipeline service (`pipeline/app/details.py`). Until it fills them in, the dashboard shows its fields as "Pending". What it says about its own certainty is shown as "AI estimate", never as a measured score.
 
-- **In:** the event ID and the vehicle crop that pipeline 1 already chose. Pipeline 2 does not process video, and asks only once for each vehicle, also when a clip plays again.
+- **In:** the event ID and the vehicle crop that pipeline 1 already chose. Pipeline 2 does not process video, and describes each vehicle only once, also when a clip plays again.
 - **Out:** the fields below, saved on the same event ID. It never creates events and never changes the category or plate.
 - If Gemini is down or the limit is reached, the event stays "Pending" and everything else keeps working.
 
@@ -123,8 +124,12 @@ Pipeline 2 is a Gemini model, with no training. It runs inside the pipeline serv
 | `colour` | text or null | main body colour |
 | `damage` | list of text | visible dents, scratches, broken parts; empty if none |
 | `decoration` | list of text | stickers, truck art, writing, accessories; empty if none |
+| `pictures` | text to path | a close-up of each damage and decoration, like the plate |
 
-Use null when the picture does not show it. Do not guess.
+Use null when the picture does not show it. **Never guess:** the page then says in bold "Not confirmed: the picture is not clear enough".
+- From a picture with a side under 150 pixels no make or model is taken. Without this, small white cars were all called Mehran. A model also needs the certainty "high".
+- Each damage and decoration gets a second look at its enlarged part, which also reads the words. What most looks do not confirm is left out. Words are shown only when two readings agree, and otherwise as "words not confirmed".
+- Cards show damage and decoration when there is some, and the search finds them: "sticker wali van", "tooti hui gari".
 
 **Key and model.** Keys come from [Google AI Studio](https://aistudio.google.com/apikey): `GEMINI_API_1`, and `GEMINI_API_2` as a spare for when the first does not work. The model is `GEMINI_MODEL`. When it is busy or its limit is reached, a second free Gemini model is asked. See the [prices](https://ai.google.dev/gemini-api/docs/pricing) and your own [limits](https://aistudio.google.com/rate-limit).
 
@@ -139,6 +144,7 @@ Use null when the picture does not show it. Do not guess.
 
 - **Words:** "gari" means a four-wheeler, so a search for "laal gari" never shows motorcycles or rickshaws. A plate, the wrong way and "all vehicles" search every type. The Roman Urdu words for types and colours are in `web/src/server/search/words.ts`, for the agent and the plain search alike.
 - **No made-up answers:** for a question about vehicles the records are read before the model answers. Where simple words say it all, such as "laal gari", our own code reads them first, which also saves a request.
+- **Checked answers:** the free model sometimes adds a vehicle that does not exist. So `web/src/server/search/check.ts` compares every plate, number and time in an answer with the records. If one is not there, our own short answer is shown instead. The answer is in the language of the question.
 - **Hidden cars:** a car behind a motorcycle can carry the motorcycle's details and picture. A search for cars leaves it out.
 
 If the model is down or its limit is reached, a plain search of the words still answers.
@@ -148,7 +154,7 @@ If the model is down or its limit is reached, a plain search of the words still 
 **Sample data:** for vehicles without details from pipeline 2, some records carry made-up details (make, model, colour and so on) so that search has something to work on. The database marks them as sample data, the dashboard labels them "Sample", and they never raise an alert.
 
 ## 7. Database
-SQLite for the demo. Images are files in a local folder; the database stores their paths. If we move to hosted Supabase later, only FastAPI's storage code should change.
+SQLite for the prototype, by design. The plan for production is Supabase (PostgreSQL, also on our own servers). Images are files in a local folder; the database stores their paths. For the move only FastAPI's storage code should change.
 
 The database file and images are not in git. The service creates an empty database at its first start. `DATA_DIR` can point to another folder, so tests never touch the real one.
 
@@ -195,7 +201,7 @@ Clips are kept in `test-footage/`, which git ignores. Get them from the owner.
 |---|---|---|
 | `pakistan-road-01.mp4` | 13 s, 1080p, 30 fps | Karachi road: many bikes, cars, vans. [Pexels, Abdul Wali Khan](https://www.pexels.com/video/35549732/) |
 | `pexels/islamabad-highway-14296543.mp4` | 27 s, 1080p, 25 fps | Islamabad highway from a bridge, both directions, no readable plates. [Pexels, Zero51](https://www.pexels.com/video/14296543/) |
-| `road-cars-01.mp4` | 31 s, 720p, 30 fps | British road: cars, vans, a police car; no bikes or rickshaws. A second check |
+| `road-cars-01.mp4` | 31 s, 720p, 30 fps | British road, sharp plates: cars, vans, a police car; no bikes or rickshaws. The second login video. It is optional: without the file only the first one plays |
 
 The Pexels clips are free to use under the [Pexels licence](https://www.pexels.com/license/).
 
