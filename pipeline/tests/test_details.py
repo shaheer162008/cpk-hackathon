@@ -54,10 +54,10 @@ def test_only_what_a_second_look_confirms_is_kept() -> None:
     def texts(*words: str) -> list[str]:
         return [what for _, what, _ in Reads(*words).confirm(image, [sticker, dent, whole])]
 
-    assert texts("Masha Allah", "MASHA ALLAH", "Masha Allah") == ['Sticker: "Masha Allah"']
-    assert texts("ADMI", "MADNI", "MADNI", "MADNI") == ['Sticker: "MADNI"']
-    assert texts("ADMI Group", "MADNI Group", "Group", "Group") == ['Sticker: "Group"']
-    assert texts("ABC", "XYZ", "", "VW") == ["Sticker, words not confirmed"]
+    assert texts("Masha Allah", "MASHA ALLAH", "Masha Allah", "", "") == ['Sticker: "Masha Allah"']
+    assert texts("ADMI", "MADNI", "MADNI", "MADNI", "") == ['Sticker: "MADNI"']
+    assert texts("ADMI Group", "MADNI Group", "Group", "Group", "") == ['Sticker: "Group"']
+    assert texts("ABC", "XYZ", "", "VW", "") == ["Sticker, words not confirmed"]
 
 
 def test_an_area_that_cannot_be_right_is_left_out() -> None:

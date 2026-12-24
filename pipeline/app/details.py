@@ -139,7 +139,7 @@ def cover(image: Image, plate: Box | None, faces: list[Box]) -> Image:
 
 
 CLOSE = (0.2, 0.3, 14)
-ROOMS = [(0.45, 1.8, 48), (0.15, 2.5, 40), (0.8, 4.0, 50), (0.6, 2.5, 50)]
+ROOMS = [(0.45, 1.8, 48), (0.15, 2.5, 40), (0.8, 4.0, 50), (0.6, 2.5, 50), (0.45, 3.0, 45)]
 """How much of the vehicle is around an item: shares of its width and height, and at least so many
 pixels. Words are read much better with some room, and each reading gets another picture."""
 
@@ -224,12 +224,13 @@ class Gemini:
     def confirm(self, image: Image, marks: list[Mark]) -> list[tuple[Mark, str, Image]]:
         """The marks that most looks at them confirm, each with its full text and a close-up.
 
-        Each is looked at twice, with other surroundings, and up to four times while they differ.
+        Each is looked at twice, with other surroundings, and more often when it has words or the
+        looks differ.
         """
         looks: list[list[Look]] = [[] for _ in marks]
         parts: dict[int, Image] = {}
         for turn in range(len(ROOMS)):
-            open_ = [i for i, said in enumerate(looks) if turn < 2 or not _same(said)]
+            open_ = [i for i, said in enumerate(looks) if turn < 2 or not _settled(said)]
             # A picture alone is read best, so what carries words is asked by itself.
             alone = [i for i in open_ if any(look.words for look in looks[i])]
             groups = [[i] for i in alone] + [[i for i in open_ if i not in alone]]
@@ -330,8 +331,9 @@ def _said(answer: dict[str, Any]) -> Any:
         return None
 
 
-def _same(looks: list[Look]) -> bool:
-    return len({(look.seen, _plain(look.words or "")) for look in looks}) < 2
+def _settled(looks: list[Look]) -> bool:
+    """Another look is not needed. Pale words are often missed, so words get every look."""
+    return len({look.seen for look in looks}) < 2 and not any(look.words for look in looks)
 
 
 def _agreed(readings: list[str]) -> str | None:
