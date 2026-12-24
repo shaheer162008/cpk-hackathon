@@ -164,7 +164,7 @@ function Services({ searchReady }: { searchReady: boolean }) {
     { refreshInterval: 30_000 },
   );
   const off: ServiceState = "off";
-  const waiting = "Starts with the pipeline";
+  const waiting = "Starts with the camera or video";
   const detection = status?.detection ?? off;
   const plates = status?.plates ?? off;
   const services: { name: string; state: ServiceState; detail?: string | null }[] = [
@@ -178,12 +178,13 @@ function Services({ searchReady }: { searchReady: boolean }) {
     {
       name: "Vehicle detection",
       state: detection,
-      detail: detection === "error" ? status?.detail : detection === off ? waiting : status?.device,
+      detail:
+        detection === "error" ? status?.detail : detection === "running" ? status?.device : waiting,
     },
     {
       name: "Plate reading",
       state: plates,
-      detail: plates === "error" ? status?.detail : plates === off ? waiting : null,
+      detail: plates === "error" ? status?.detail : plates === "running" ? null : waiting,
     },
     {
       name: "Vehicle details AI",

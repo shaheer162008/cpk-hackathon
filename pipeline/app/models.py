@@ -290,6 +290,11 @@ class PlateModels:
         self._reader = PlateText(folder, prefer_graphics)
         self._one_at_a_time = threading.Lock()
 
+    def wake(self, blank: Image) -> None:
+        with self._one_at_a_time:
+            self._find(blank, ())
+            self._reader.read(blank)
+
     def read(self, vehicle: Image, nearer: Sequence[Box] = ()) -> PlateRead | None:
         """The plate in a picture of one vehicle, or None when there is no plate.
 

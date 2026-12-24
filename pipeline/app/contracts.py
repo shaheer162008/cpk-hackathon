@@ -170,7 +170,8 @@ class CameraUpdate(_Model):
     play_at_login: bool | None = None
 
 
-ServiceState = Literal["off", "starting", "running", "error"]
+ServiceState = Literal["off", "ready", "starting", "running", "error"]
+"""`ready` means that it works and has nothing to do."""
 
 
 class PipelineStatus(_Model):

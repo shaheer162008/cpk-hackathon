@@ -22,7 +22,14 @@ export function LiveCamera() {
   const watching = isWatching(status);
   return (
     <Page className="h-svh min-h-[40rem]">
-      <PageHeader title="Live Camera">
+      <PageHeader
+        title="Live Camera"
+        description={
+          status?.once &&
+          watching &&
+          "A recorded road video plays one time, as if this camera were live."
+        }
+      >
         <RunLabel />
         <Button
           variant="outline"

@@ -193,6 +193,7 @@ class DetailsWorker:
 
     def start(self) -> None:
         if self.enabled:
+            self._on_state("ready", None)
             self._thread.start()
 
     def stop(self) -> None:

@@ -123,6 +123,8 @@ class Runner:
         def load() -> None:
             try:
                 self._load()
+                if not self.running:
+                    self._set(detection="ready", plates="ready")
             except Exception:
                 log.exception("the models could not be loaded. Start tries again")
 
@@ -138,9 +140,10 @@ class Runner:
         source: Source | None = None
         try:
             models = self._load()
+            models.wake()
             source = None if self._stop.is_set() else self._open(camera)
             if source is None:
-                self._set(state="idle", detection="off", plates="off", detail=None)
+                self._set(state="idle", detection="ready", plates="ready", detail=None)
                 return
             self._set(
                 state="running",
@@ -159,7 +162,9 @@ class Runner:
                 source.start()
                 self._watch(camera, source, models, checks, saving)
             detail = "The video has finished" if source.ended else None
-            self._set(state="idle", detection="off", plates="off", fps=0, delay_ms=0, detail=detail)
+            self._set(
+                state="idle", detection="ready", plates="ready", fps=0, delay_ms=0, detail=detail
+            )
         except Exception as error:
             log.exception("the pipeline stopped because of an error")
             reason = str(error) if isinstance(error, SourceError) else "Unexpected error, see logs"

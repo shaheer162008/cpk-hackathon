@@ -20,9 +20,7 @@ export async function GET() {
   if (!(await isSignedIn())) return Response.json({ detail: "Not signed in" }, { status: 401 });
   if (!env().OPEN_ROUTER) return Response.json({ state: "off", detail: "Add OPEN_ROUTER to .env" });
   return Response.json(
-    health.state === "off"
-      ? { state: "off", detail: "Ready. Starts with the first question" }
-      : health,
+    health.state === "off" ? { state: "ready", detail: "Answers the next question" } : health,
   );
 }
 

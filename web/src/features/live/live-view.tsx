@@ -16,6 +16,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { isWatching, useLive } from "@/features/live/live-provider";
 import { cn } from "@/lib/utils";
 
+/** What to try once the video has played. */
+const NEXT = [
+  { href: "/detections", name: "See the vehicles" },
+  { href: "/search", name: "Ask the AI" },
+  { href: "/flag", name: "Report a stolen one" },
+];
+
 /** The camera picture with a box around each vehicle, as the pipeline sees it. */
 export function LiveView({ className }: { className?: string }) {
   const { status } = useLive();
@@ -58,13 +65,18 @@ export function LiveView({ className }: { className?: string }) {
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button
-              nativeButton={false}
-              render={<Link href={finished ? "/detections" : "/settings"} />}
-              variant="outline"
-            >
-              {finished ? "All detections" : "Open Settings"}
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {(finished ? NEXT : [{ href: "/settings", name: "Open Settings" }]).map((link) => (
+                <Button
+                  key={link.href}
+                  nativeButton={false}
+                  render={<Link href={link.href} />}
+                  variant="outline"
+                >
+                  {link.name}
+                </Button>
+              ))}
+            </div>
           </EmptyContent>
         </Empty>
       )}

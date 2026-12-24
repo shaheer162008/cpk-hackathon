@@ -6,6 +6,8 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
+
 from app.contracts import Side
 from app.events import Change, EventManager, Work
 from app.images import Image, main_colour
@@ -25,6 +27,14 @@ class Models:
     @classmethod
     def load(cls, folder: Path) -> "Models":
         return cls(VehicleDetector(folder), TypeClassifier(folder), PlateModels(folder))
+
+    def wake(self) -> None:
+        """Use each model once. After a long wait the first use can take seconds, because Windows
+        has moved the models out of memory, and a video would run on meanwhile."""
+        blank = np.zeros((360, 640, 3), np.uint8)
+        self.detector.find(blank)
+        self.types.scores(blank)
+        self.plates.wake(blank)
 
 
 class Engine:

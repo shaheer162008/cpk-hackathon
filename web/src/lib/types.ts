@@ -102,7 +102,8 @@ export type Alert = {
   event: Vehicle;
 };
 
-export type ServiceState = "off" | "starting" | "running" | "error";
+/** "ready" means that it works and has nothing to do. */
+export type ServiceState = "off" | "ready" | "starting" | "running" | "error";
 
 export type PipelineStatus = {
   state: "idle" | "starting" | "running" | "reconnecting" | "error";

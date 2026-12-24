@@ -4,9 +4,10 @@ import { useDeferredValue, useEffect, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, SearchIcon, XIcon } from "lucide-react";
 import { Page, PageHeader, Panel } from "@/components/page";
 import { Confidence, Plate } from "@/components/plate";
-import { VehicleLabels } from "@/components/vehicle-labels";
+import { VehicleNotes } from "@/components/vehicle-labels";
 import { MakeAndModel } from "@/components/vehicle-name";
 import { VehiclePicture } from "@/components/vehicle-picture";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -200,15 +201,18 @@ export function Detections() {
                 </TableCell>
                 <TableCell className="whitespace-normal">
                   <span className="flex flex-col gap-1">
-                    <span className="flex items-baseline gap-2 font-medium">
+                    <span className="flex items-baseline gap-2 font-medium whitespace-nowrap">
                       {TYPE_NAMES[vehicle.vehicle_type]}
                       <Confidence value={vehicle.type_confidence} />
                     </span>
-                    <VehicleLabels vehicle={vehicle} />
+                    {vehicle.wrong_way && <Badge variant="destructive">Wrong Way</Badge>}
                   </span>
                 </TableCell>
-                <TableCell>
-                  <Plate plate={vehicle.plate} />
+                <TableCell className="whitespace-normal">
+                  <span className="flex flex-col gap-1">
+                    <Plate plate={vehicle.plate} />
+                    <VehicleNotes vehicle={vehicle} />
+                  </span>
                 </TableCell>
                 <TableCell className="@max-[64rem]:hidden">
                   <span className="flex flex-col">
