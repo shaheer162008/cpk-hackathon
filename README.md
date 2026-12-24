@@ -4,7 +4,7 @@ A road camera sees every vehicle, but nobody can write them all down. Vehicle Wa
 
 ![A stolen vehicle alert next to the live camera](docs/screenshots/alert.png)
 
-**Tested on two videos so far:** a busy road in Karachi and a British road with sharp plates. Both play after login as if they were live cameras. To watch a real camera, add its RTSP address in Settings, and its vehicles appear live. That part is built, but has not been tried on a real road camera yet.
+**Tested on two videos so far:** a busy road in Karachi and a British road with sharp plates. Both play after login as if they were live cameras. To watch a real camera, add its RTSP address in Settings, and its vehicles appear live. That part is tested with a road video sent as a live RTSP stream, not yet with a real camera on a road.
 
 ## What it does
 - **Records every vehicle once**, with four pictures, the time, the side of the road, and a confidence for the type and the plate.
@@ -71,6 +71,7 @@ These are two short clips. Another road, camera or light will give other numbers
 | | Part |
 |---|---|
 | Done | Counting, type and number plate, from a video or an RTSP address |
+| Done | RTSP, tested with a road video sent as a live stream from the same machine. On a server with 8 processor cores and no graphics card it looked at 19 pictures a second, with a processing delay of at most 0.09 s. A real camera's network delay comes on top. After a 20 second break in the stream it went on by itself |
 | Done | Finding the road by itself, with lines you can drag |
 | Done | Make, model, colour, stickers and writing, each sticker with its own picture, and searchable, such as "sticker wali van". Words are shown only when two readings agree. When the picture is not clear enough, the page says **Not confirmed** instead of a name |
 | Weak | Damage. It is found and shown with its own picture, but road pictures are rarely sharp enough: of 84 vehicles one had damage that could be seen |
@@ -127,6 +128,7 @@ Open http://localhost:3000 and sign in. The road videos play one time, as if the
 An NVIDIA card is used when there is one, then Intel graphics, then the processor. The NVIDIA path has not been tried on a real card yet.
 
 ## Good to know
+- One camera or video runs at a time. The computer must be able to reach the camera's address, so a camera on a local network (such as 192.168.x.x) needs Vehicle Watch on a computer in that network.
 - Both sides of the road are recorded. In the test video trees hide much of the far side, so some vehicles there are missed.
 - The test video is [a free Pexels clip of a Karachi road](https://www.pexels.com/video/35549732/) by Abdul Wali Khan.
 - The road lines of the test video were found earlier by the system itself, from vehicles in that clip. A new camera finds its own after a few minutes of traffic.
