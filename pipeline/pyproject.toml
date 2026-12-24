@@ -1,0 +1,71 @@
+[project]
+name = "vehicle-watch-pipeline"
+version = "0.1.0"
+description = "Pipeline 1: detects, tracks and counts vehicles and reads their number plates"
+requires-python = ">=3.12"
+dependencies = [
+    "av>=16.0.0",
+    "fast-plate-ocr[onnx]>=1.1.0",
+    "fastapi>=0.168.4",
+    "httpx>=0.29.0",
+    "open-clip-torch>=4.3.0",
+    "open-image-models[onnx]>=0.6.0",
+    "openvino>=2026.5.1",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.37",
+    "scipy>=1.18.1",
+    "ultralytics>=8.4.254",
+    "uvicorn[standard]>=0.58.0",
+]
+
+# `npm run setup` chooses one: cuda when the computer has an NVIDIA card, cpu otherwise.
+[project.optional-dependencies]
+cpu = ["torch>=2.14.1", "torchvision>=0.28"]
+cuda = ["torch>=2.14.1", "torchvision>=0.28"]
+
+[tool.uv]
+package = false
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cuda", extra = "cuda" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cuda", extra = "cuda" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+# CUDA 12.6 also works with older cards and drivers.
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pyright]
+include = ["app", "tests", "measure.py", "train_three_wheeler.py"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

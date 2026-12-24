@@ -1,0 +1,13 @@
+{
+  "name": "vehicle-watch",
+  "private": true,
+  "description": "Commands for the whole project. The website's own package is in web/.",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/start.mjs",
+    "measure": "node scripts/measure.mjs"
+  },
+  "engines": {
+    "node": ">=24.15"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "skills": {
+    "ai-sdk": {
+      "commit": "06632f095fc9c9f498fa4731df85242e9d6bebf5",
+      "computedHash": "f39d6c2f084dd2c37623d1effbcbea3b0ac1ba5eaced25c27ee5b1853b60689b",
+      "installMode": "copy",
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "source": "vercel/vercel-plugin",
+      "sourceType": "github"
+    },
+    "fastapi": {
+      "commit": "7cc661ea2f63568045e62e654fb1f5dc7beabc71",
+      "computedHash": "c7352a891661cb363b34efb64ff6d5156dec150f3959f52d6582f054e1502cec",
+      "installMode": "copy",
+      "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
+    },
+    "font-awesome": {
+      "commit": "135286a7b3975a72066559e97378b33db3cc7ab6",
+      "computedHash": "2d5b744356632b6752d8b13e9d0254e6a0046084afda2406f54191c786825fd4",
+      "installMode": "copy",
+      "skillPath": "plugins/icons/skills/font-awesome/SKILL.md",
+      "source": "FortAwesome/fontawesome-agent-tools",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "huggingface-datasets": {
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "computedHash": "be979e085283148b152ea225c8608adcee5778a5b3023c5692619a0fdeb64ffa",
+      "installMode": "copy",
+      "skillPath": "skills/huggingface-datasets/SKILL.md",
+      "source": "huggingface/skills",
+      "sourceType": "github"
+    },
+    "huggingface-vision-trainer": {
+      "commit": "a36995947892afcd42e27f168c9d9962f54ff273",
+      "computedHash": "51cd2c185efaa34a85207826fdbbe4cf3ff8a7b9a56f1fbac83acb8cbe27e2a7",
+      "installMode": "copy",
+      "skillPath": "skills/huggingface-vision-trainer/SKILL.md",
+      "source": "huggingface/skills",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "b37b8de86abf8da35698ac8a0249118959330ed6",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "installMode": "copy",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "supabase": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1",
+      "installMode": "copy",
+      "skillPath": "skills/supabase/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "supabase-postgres-best-practices": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505",
+      "installMode": "copy",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "96cb393334889490f551333ebbc0257852df712e",
+      "computedHash": "1fe420a2f39603711026ddd37c2adb38675be03c77f8ec8afc249ad492413d04",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "installMode": "copy",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "installMode": "copy",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "yolo-datasets": {
+      "commit": "db53b2f916c58ef183507b3f0dd1ad6edb77d5e1",
+      "computedHash": "f5e2f99386432b4d31f66327c66c06640689c5d9bc4d80e7ccd3a1b48206df35",
+      "installMode": "copy",
+      "skillPath": "plugins/yolo/skills/yolo-datasets/SKILL.md",
+      "source": "ultralytics/skills",
+      "sourceType": "github"
+    },
+    "yolo-export": {
+      "commit": "db53b2f916c58ef183507b3f0dd1ad6edb77d5e1",
+      "computedHash": "6615ab603b3413a1bb1754205308593b497c2902080d35840acb20a7852f04c7",
+      "installMode": "copy",
+      "skillPath": "plugins/yolo/skills/yolo-export/SKILL.md",
+      "source": "ultralytics/skills",
+      "sourceType": "github"
+    },
+    "yolo-inference": {
+      "commit": "db53b2f916c58ef183507b3f0dd1ad6edb77d5e1",
+      "computedHash": "e89adfab7d3ed19d893bebbc36353ebe5577e00d4c8e6756e97631dd7596e6e5",
+      "installMode": "copy",
+      "skillPath": "plugins/yolo/skills/yolo-inference/SKILL.md",
+      "source": "ultralytics/skills",
+      "sourceType": "github"
+    },
+    "yolo-models": {
+      "commit": "db53b2f916c58ef183507b3f0dd1ad6edb77d5e1",
+      "computedHash": "95237a3c03cf1e50331471709309e902286cf5c3b0eb0b45513e536d8d5abeb7",
+      "installMode": "copy",
+      "skillPath": "plugins/yolo/skills/yolo-models/SKILL.md",
+      "source": "ultralytics/skills",
+      "sourceType": "github"
+    },
+    "yolo-training": {
+      "commit": "db53b2f916c58ef183507b3f0dd1ad6edb77d5e1",
+      "computedHash": "d32a93b87f671da63a39c1da49eb982cd28941f0895b8278ff9e12c65cf42264",
+      "installMode": "copy",
+      "skillPath": "plugins/yolo/skills/yolo-training/SKILL.md",
+      "source": "ultralytics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
