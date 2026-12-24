@@ -46,6 +46,20 @@ def test_a_video_plays_again_from_the_start(tmp_path: Path) -> None:
     assert plays == {0, 1, 2}
 
 
+def test_a_video_can_play_only_once(tmp_path: Path) -> None:
+    source = Source(str(video(tmp_path / "a.mkv", "yuv420p")), video=True, once=True)
+    source.start()
+    try:
+        number, plays = 0, set()
+        while frame := source.next(number, timeout=3):
+            number = frame.number
+            plays.add(frame.play)
+    finally:
+        source.stop()
+    assert source.ended and not source.failed
+    assert plays == {0}
+
+
 def test_a_broken_file_is_reported(tmp_path: Path) -> None:
     broken = tmp_path / "a.mp4"
     broken.write_bytes(b"not a video")

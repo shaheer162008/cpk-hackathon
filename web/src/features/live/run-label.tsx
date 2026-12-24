@@ -20,7 +20,7 @@ export function RunLabel() {
   return (
     <span className="flex items-center gap-2 text-sm">
       <StatusDot state={dot} />
-      {name} {active && status.camera_name}
+      {status.state === "idle" && status.detail ? "Finished" : name} {active && status.camera_name}
     </span>
   );
 }

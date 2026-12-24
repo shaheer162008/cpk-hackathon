@@ -61,6 +61,8 @@ export type Camera = {
   source_label: string;
   sides: Side[];
   reverse: boolean;
+  /** Plays once each time somebody logs in. True for one video at most. */
+  play_at_login: boolean;
   /** The lines follow the traffic. False once the operator has drawn them. */
   road_auto: boolean;
   /** How many vehicles the lines were learned from. */
@@ -107,6 +109,8 @@ export type PipelineStatus = {
   camera_id: string | null;
   camera_name: string | null;
   run_id: string | null;
+  /** The video plays one time and then stops, instead of in a loop. */
+  once: boolean;
   started_at: string | null;
   fps: number;
   delay_ms: number;
@@ -131,6 +135,8 @@ export type Stats = {
   by_camera: Record<string, number>;
   by_colour: Record<string, number>;
   by_make: Record<string, number>;
+  /** Make and model together, such as "Suzuki Mehran". */
+  by_model: Record<string, number>;
   by_hour: Record<string, number>;
   by_minute: Record<string, number>;
   reports: { total: number; searching: number; caught: number; found: number };

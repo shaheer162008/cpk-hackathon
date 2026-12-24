@@ -25,6 +25,7 @@ import { chime } from "@/features/alerts/chime";
 import { useLive } from "@/features/live/live-provider";
 import { RunLabel } from "@/features/live/run-label";
 import { AddSource } from "@/features/settings/add-source";
+import { LoginVideo } from "@/features/settings/login-video";
 import { RoadSides } from "@/features/settings/road-sides";
 import { api, message, useApi } from "@/lib/api";
 import { setSound, useSound } from "@/lib/preferences";
@@ -166,6 +167,7 @@ export function Settings() {
               }}
             />
           )}
+          {data?.videos_allowed && <LoginVideo cameras={cameras} />}
           <Panel title="Alert sound">
             <AlertSound />
           </Panel>

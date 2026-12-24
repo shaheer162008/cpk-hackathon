@@ -151,6 +151,8 @@ class Camera(_Model):
     """How many vehicles the lines come from. 0 means they are still being looked for."""
     reverse: bool = False
     """Play a video backwards. Only for testing wrong-way detection."""
+    play_at_login: bool = False
+    """Play this video once each time somebody logs in. True for one video at most."""
     is_default: bool = False
 
 
@@ -165,6 +167,7 @@ class CameraUpdate(_Model):
     road_auto: bool | None = None
     """True looks for the lines again. Sending new corners in `sides` turns it off."""
     reverse: bool | None = None
+    play_at_login: bool | None = None
 
 
 ServiceState = Literal["off", "starting", "running", "error"]
@@ -175,6 +178,8 @@ class PipelineStatus(_Model):
     camera_id: str | None = None
     camera_name: str | None = None
     run_id: str | None = None
+    once: bool = False
+    """The video plays one time and then stops, instead of in a loop."""
     started_at: datetime | None = None
     fps: float = 0
     delay_ms: int = 0

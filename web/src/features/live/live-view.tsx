@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 export function LiveView({ className }: { className?: string }) {
   const { status } = useLive();
   const watching = isWatching(status);
+  const finished = status?.state === "idle" && status.once && status.detail !== null;
   return (
     <div
       className={cn(
@@ -42,15 +43,27 @@ export function LiveView({ className }: { className?: string }) {
               <VideoOffIcon className="size-7 text-muted-foreground" />
             </EmptyMedia>
             <EmptyTitle>
-              {status?.state === "error" ? "The pipeline stopped" : "The camera is off"}
+              {status?.state === "error"
+                ? "The pipeline stopped"
+                : finished
+                  ? status.detail
+                  : "The camera is off"}
             </EmptyTitle>
             <EmptyDescription className="text-muted-foreground">
-              {status?.state === "error" ? status.detail : "Start the pipeline from Settings."}
+              {status?.state === "error"
+                ? status.detail
+                : finished
+                  ? `${status.counted} vehicles were recorded. The video plays again after the next login.`
+                  : "Start the pipeline from Settings."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button nativeButton={false} render={<Link href="/settings" />} variant="outline">
-              Open Settings
+            <Button
+              nativeButton={false}
+              render={<Link href={finished ? "/detections" : "/settings"} />}
+              variant="outline"
+            >
+              {finished ? "All detections" : "Open Settings"}
             </Button>
           </EmptyContent>
         </Empty>
@@ -68,12 +81,19 @@ export function LiveView({ className }: { className?: string }) {
 function Stream() {
   const [attempt, setAttempt] = useState(0);
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={`/api/pipeline/live.mjpeg?n=${attempt}`}
-      alt="Live camera picture with a box around each vehicle"
-      onError={() => setTimeout(() => setAttempt((n) => n + 1), 1000)}
-      className="size-full object-contain"
-    />
+    <>
+      {/* The picture covers this as soon as the first one arrives. */}
+      <span className="absolute flex items-center gap-2 text-sm">
+        <Spinner />
+        Waiting for the first picture
+      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/api/pipeline/live.mjpeg?n=${attempt}`}
+        alt="Live camera picture with a box around each vehicle"
+        onError={() => setTimeout(() => setAttempt((n) => n + 1), 1000)}
+        className="relative size-full object-contain text-transparent"
+      />
+    </>
   );
 }

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -33,6 +33,17 @@ def test_one_vehicle_alerts_once(store: Store) -> None:
     report = store.add_report(ReportInput(plate="T3855"), NOW).report_id
     assert store.raise_alert(report, "e", "exact", NOW)
     assert store.raise_alert(report, "e", "exact", NOW) is None
+
+
+def test_the_next_pass_alerts_again(store: Store) -> None:
+    report = store.add_report(ReportInput(plate="T3855"), NOW).report_id
+    first = store.raise_alert(report, "e", "exact", NOW, passed_at=NOW)
+    assert first
+    later = NOW + timedelta(minutes=1)
+    store.handle_alert(first.alert_id, "confirmed", later)
+    assert store.raise_alert(report, "e", "exact", later, passed_at=NOW) is None
+    again = store.raise_alert(report, "e", "exact", later, passed_at=later + timedelta(minutes=1))
+    assert again and again.status == "open"
 
 
 def test_a_wrong_match_stays_away_until_the_plate_is_certain(store: Store) -> None:

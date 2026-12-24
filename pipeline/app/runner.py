@@ -14,6 +14,7 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
+from app.clips import ClipMemory
 from app.config import Settings
 from app.contracts import Camera, CaptureEvent, Images, PipelineStatus, PlateStatus, ServiceState
 from app.engine import Engine, Models
@@ -40,11 +41,14 @@ class Runner:
         self._store = store
         self._send = send
         self._lock = threading.Lock()
+        self._loading = threading.Lock()
         self._models: Models | None = None
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._changed: Camera | None = None
         self._status = PipelineStatus()
+        self._makes: dict[str, str] = {}
+        """Make and model of the vehicles of this run, for the live picture."""
         self._view = threading.Condition()
         self._picture: bytes | None = None
         self._picture_number = 0
@@ -67,7 +71,8 @@ class Runner:
     def running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
-    def start(self, camera: Camera) -> PipelineStatus:
+    def start(self, camera: Camera, *, once: bool = False) -> PipelineStatus:
+        """`once` plays a video one time instead of in a loop."""
         with self._lock:
             if self.running:
                 raise RuntimeError("the pipeline is already running")
@@ -83,6 +88,7 @@ class Runner:
                 camera_id=camera.camera_id,
                 camera_name=camera.name,
                 run_id=str(uuid4()),
+                once=once,
                 detail="Loading the models",
                 detection="starting",
                 plates="starting",
@@ -111,21 +117,36 @@ class Runner:
             self._view.wait_for(lambda: self._picture_number > after, timeout)
             return self._picture_number, self._picture if self._picture_number > after else None
 
+    def prepare(self) -> None:
+        """Load the models before they are needed, so that the video starts right after a login."""
+
+        def load() -> None:
+            try:
+                self._load()
+            except Exception:
+                log.exception("the models could not be loaded. Start tries again")
+
+        threading.Thread(target=load, name="prepare", daemon=True).start()
+
+    def _load(self) -> Models:
+        with self._loading:
+            if self._models is None:
+                self._models = Models.load(self._settings.models_dir)
+            return self._models
+
     def _run(self, camera: Camera) -> None:
         source: Source | None = None
         try:
-            if self._models is None:
-                self._models = Models.load(self._settings.models_dir)
+            models = self._load()
             source = None if self._stop.is_set() else self._open(camera)
             if source is None:
                 self._set(state="idle", detection="off", plates="off", detail=None)
                 return
-            source.start()
             self._set(
                 state="running",
                 detail=None,
                 started_at=datetime.now(UTC),
-                device=self._models.detector.device,
+                device=models.detector.device,
                 detection="running",
                 plates="running",
             )
@@ -133,8 +154,12 @@ class Runner:
                 ThreadPoolExecutor(2, "checks") as checks,
                 SavingQueue(partial(self._save, camera)) as saving,
             ):
-                self._watch(camera, source, self._models, checks, saving)
-            self._set(state="idle", detection="off", plates="off", fps=0, delay_ms=0, detail=None)
+                if self._status.once:
+                    self._wait_for_viewer()
+                source.start()
+                self._watch(camera, source, models, checks, saving)
+            detail = "The video has finished" if source.ended else None
+            self._set(state="idle", detection="off", plates="off", fps=0, delay_ms=0, detail=detail)
         except Exception as error:
             log.exception("the pipeline stopped because of an error")
             reason = str(error) if isinstance(error, SourceError) else "Unexpected error, see logs"
@@ -142,6 +167,12 @@ class Runner:
         finally:
             if source:
                 source.stop()
+
+    def _wait_for_viewer(self, seconds: float = 5.0) -> None:
+        """A video that plays once must not begin before the page that shows it is open."""
+        end = time.monotonic() + seconds
+        while self.viewers <= 0 and time.monotonic() < end and not self._stop.is_set():
+            time.sleep(0.05)
 
     def _open(self, camera: Camera) -> Source | None:
         """The camera or video, or None when Stop was pressed while it was being prepared."""
@@ -158,7 +189,7 @@ class Runner:
                 if backwards is None:
                     return None
                 address = str(backwards)
-        return Source(address, video=video)
+        return Source(address, video=video, once=self._status.once)
 
     def _watch(
         self,
@@ -169,7 +200,10 @@ class Runner:
         saving: SavingQueue,
     ) -> None:
         video = camera.source_kind == "video"
+        clip = Path(self._store.camera_source(camera.camera_id))
+        memory = ClipMemory(self._settings.clips_dir, camera, clip) if video else None
         self._changed = None
+        self._makes = {}
         engine = Engine(
             models,
             camera.sides,
@@ -177,15 +211,20 @@ class Runner:
             looped=video,
             background=checks.submit,
         )
+        if memory:
+            # A record that was cleared must not come back.
+            engine.events.recall([v for v in memory.load() if self._store.event(v.event_id)])
         number, play = 0, 0
         fps, reported = 0.0, 0.0
         previous = time.monotonic()
         while not self._stop.is_set():
             frame = source.next(number)
             if frame is None:
+                if source.ended:
+                    break
                 if source.failed:
                     raise SourceError("The video cannot be opened")
-                if not source.connected and self._status.state != "reconnecting":
+                if not video and not source.connected and self._status.state != "reconnecting":
                     self._set(state="reconnecting", detail="Waiting for the camera")
                 continue
             if self._status.state == "reconnecting":
@@ -217,6 +256,9 @@ class Runner:
         changes = engine.events.finish()
         if last or changes:
             _add(saving, changes, last)
+        if memory:
+            memory.save(engine.events.earlier)
+        self._set(counted=engine.events.counted)
 
     def _find_road(self, camera_id: str, engine: Engine) -> None:
         found = engine.events.road.find(engine.events.sides) if engine.events.road else None
@@ -260,7 +302,14 @@ class Runner:
         self._store.save_event(event)
         saved = self._store.event(event.event_id) or event
         self._send("vehicle", saved)
-        self.check_reports(saved)
+        self.details_saved(saved)
+
+    def details_saved(self, event: CaptureEvent) -> None:
+        """Called for each saved record, and again when its make and model arrive."""
+        words = [w for w in (event.details.make, event.details.model) if w]
+        if words and event.run_id == self._status.run_id:
+            self._makes[event.event_id] = " ".join(words)
+        self.check_reports(event)
 
     def check_reports(self, event: CaptureEvent) -> None:
         for report in self._store.reports("searching"):
@@ -269,7 +318,9 @@ class Runner:
             if level is None or (event.final and event.last_seen_at < report.created_at):
                 continue
             now = datetime.now(UTC)
-            alert = self._store.raise_alert(report.report_id, event.event_id, level, now)
+            alert = self._store.raise_alert(
+                report.report_id, event.event_id, level, now, passed_at=event.first_seen_at
+            )
             if alert:
                 self._send("alert", alert)
 
@@ -315,7 +366,8 @@ class Runner:
         for side in engine.events.sides:
             points = np.array(side.zone) * [view.shape[1], view.shape[0]]
             cv2.polylines(view, [points.astype(np.int32)], True, (255, 255, 255), 1, cv2.LINE_AA)
-        for vehicle in engine.events.visible(frame.t):
+        # The nearest last, so that its label lies on top.
+        for vehicle in sorted(engine.events.visible(frame.t), key=lambda v: v.box[3]):
             x1, y1, x2, y2 = (int(v * scale) for v in vehicle.box)
             if vehicle.sent is None:
                 # Still far away. A thin line shows that it is being followed.
@@ -323,6 +375,13 @@ class Runner:
                 continue
             category = vehicle.category()
             label = NAMES[category[0].value] if category else ""
+            # Far away the vehicles stand close together and long labels would cover them.
+            size = (y2 - y1) / view.shape[0]
+            if size > 0.13:
+                label = self._makes.get(vehicle.event_id, label)
+            elif size < 0.09:
+                outline(view, (x1, y1, x2, y2), "")
+                continue
             plate = vehicle.plate.result(False)
             if plate.status is PlateStatus.READ:
                 label = f"{label} {plate.text}"

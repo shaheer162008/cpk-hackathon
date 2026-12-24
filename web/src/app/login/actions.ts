@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { playOnce } from "@/server/play-once";
 import { closeSession, loginIsCorrect, openSession } from "@/server/session";
 
 export type LoginState = { error?: string; email?: string };
@@ -25,7 +26,8 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
   }
   failures.delete(from);
   await openSession();
-  redirect("/");
+  // The live picture is on this page, so whoever logs in sees the video from its start.
+  redirect((await playOnce()) ? "/live" : "/");
 }
 
 export async function logout(): Promise<void> {

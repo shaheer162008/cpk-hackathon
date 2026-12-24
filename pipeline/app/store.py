@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS cameras (
     road_auto INTEGER NOT NULL DEFAULT 1,
     road_vehicles INTEGER NOT NULL DEFAULT 0,
     reverse INTEGER NOT NULL DEFAULT 0,
+    play_at_login INTEGER NOT NULL DEFAULT 0,
     is_default INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
@@ -116,6 +117,9 @@ class Store:
         if "road_auto" not in known:
             self._run("ALTER TABLE cameras ADD COLUMN road_auto INTEGER NOT NULL DEFAULT 1")
             self._run("ALTER TABLE cameras ADD COLUMN road_vehicles INTEGER NOT NULL DEFAULT 0")
+        if "play_at_login" not in known:
+            self._run("ALTER TABLE cameras ADD COLUMN play_at_login INTEGER NOT NULL DEFAULT 0")
+            self._run("UPDATE cameras SET play_at_login = 1 WHERE is_default = 1")
         for row in self._all("SELECT camera_id, sides FROM cameras"):
             sides = json.loads(row["sides"])
             if any("enabled" in side for side in sides):  # Sides could be switched off before.
@@ -164,8 +168,8 @@ class Store:
     def add_camera(self, camera: Camera, source: str, at: datetime) -> Camera:
         self._run(
             "INSERT INTO cameras (camera_id, name, source_kind, source, source_label, sides, "
-            "road_auto, road_vehicles, reverse, is_default, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "road_auto, road_vehicles, reverse, play_at_login, is_default, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 camera.camera_id,
                 camera.name,
@@ -176,6 +180,7 @@ class Store:
                 camera.road_auto,
                 camera.road_vehicles,
                 camera.reverse,
+                camera.play_at_login,
                 camera.is_default,
                 at.isoformat(),
             ],
@@ -183,18 +188,22 @@ class Store:
         return camera
 
     def save_camera(self, camera: Camera) -> Camera:
-        self._run(
-            "UPDATE cameras SET name = ?, sides = ?, road_auto = ?, road_vehicles = ?, reverse = ? "
-            "WHERE camera_id = ?",
-            [
-                camera.name,
-                _sides(camera.sides),
-                camera.road_auto,
-                camera.road_vehicles,
-                camera.reverse,
-                camera.camera_id,
-            ],
-        )
+        with self._lock:
+            if camera.play_at_login:
+                self._run("UPDATE cameras SET play_at_login = 0")  # Only one plays at login.
+            self._run(
+                "UPDATE cameras SET name = ?, sides = ?, road_auto = ?, road_vehicles = ?, "
+                "reverse = ?, play_at_login = ? WHERE camera_id = ?",
+                [
+                    camera.name,
+                    _sides(camera.sides),
+                    camera.road_auto,
+                    camera.road_vehicles,
+                    camera.reverse,
+                    camera.play_at_login,
+                    camera.camera_id,
+                ],
+            )
         return camera
 
     def set_source(self, camera_id: str, source: str) -> None:
@@ -229,8 +238,14 @@ class Store:
             "delay_ms": event.delay_ms,
             "final": event.final,
         }
-        kept = {"event_id", "run_id", "first_seen_at", "delay_ms", "details"}
-        update = ", ".join(f"{c} = excluded.{c}" for c in row if c not in kept)
+        update = ", ".join(f"{c} = excluded.{c}" for c in row if c not in {"event_id", "details"})
+        # These belong to its first picture in a run. A clip played in a new run moves the record
+        # to that run.
+        for column in ("first_seen_at", "delay_ms"):
+            update = update.replace(
+                f"{column} = excluded.{column}",
+                f"{column} = iif(run_id = excluded.run_id, {column}, excluded.{column})",
+            )
         self._run(
             f"INSERT INTO events ({', '.join(row)}) VALUES ({', '.join(':' + c for c in row)}) "
             f"ON CONFLICT (event_id) DO UPDATE SET {update}",
@@ -408,12 +423,21 @@ class Store:
         return self._run("DELETE FROM reports WHERE report_id = ?", [report_id]) > 0
 
     def raise_alert(
-        self, report_id: str, event_id: str, level: str, at: datetime, status: str = "open"
+        self,
+        report_id: str,
+        event_id: str,
+        level: str,
+        at: datetime,
+        status: str = "open",
+        passed_at: datetime | None = None,
     ) -> Alert | None:
-        """The alert, when it is new or has become certain. One vehicle pass alerts once."""
+        """The alert, when it is new or has become certain. One vehicle pass alerts once.
+
+        `passed_at` is when this pass began. An answer from before it was about an earlier pass."""
         with self._lock:
             old = self._one(
-                "SELECT alert_id, level, status FROM alerts WHERE report_id = ? AND event_id = ?",
+                "SELECT alert_id, level, status, handled_at FROM alerts "
+                "WHERE report_id = ? AND event_id = ?",
                 [report_id, event_id],
             )
             if old is None:
@@ -430,6 +454,11 @@ class Store:
                 old["status"] == "past"
                 # Turned down while the plate was still uncertain, and now it is read for certain.
                 or ((old["status"], old["level"], level) == ("dismissed", "possible", "exact"))
+                or (
+                    passed_at is not None
+                    and old["handled_at"] is not None
+                    and datetime.fromisoformat(old["handled_at"]) < passed_at
+                )
             ):
                 alert_id = old["alert_id"]
                 self._run(
@@ -506,6 +535,7 @@ class Store:
             "by_camera": count("camera_name"),
             "by_colour": count("colour"),
             "by_make": count("make"),
+            "by_model": count("make || ' ' || model"),
             "by_hour": count("substr(first_seen_at, 1, 13)"),
             "by_minute": count("substr(first_seen_at, 1, 16)"),
             "reports": {
@@ -538,6 +568,7 @@ def _camera(row: sqlite3.Row) -> Camera:
         road_auto=bool(row["road_auto"]),
         road_vehicles=row["road_vehicles"],
         reverse=bool(row["reverse"]),
+        play_at_login=bool(row["play_at_login"]),
         is_default=bool(row["is_default"]),
     )
 

@@ -37,5 +37,9 @@ class Settings(BaseSettings):
         return self.data_dir / "videos"
 
     @property
+    def clips_dir(self) -> Path:
+        return self.data_dir / "clips"
+
+    @property
     def database(self) -> Path:
         return self.data_dir / "vehicle-watch.db"

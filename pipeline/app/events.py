@@ -382,7 +382,17 @@ class EventManager:
         self.earlier: list[Vehicle] = []
         """Vehicles of the clip's earlier plays."""
         self._loop = 0
-        self.counted = 0
+        self._counted: set[str] = set()
+
+    @property
+    def counted(self) -> int:
+        """The vehicles that passed since this manager was made."""
+        return len(self._counted)
+
+    def recall(self, earlier: list[Vehicle]) -> None:
+        """Go on from an earlier run of the same clip, so that its vehicles keep their records."""
+        self.earlier = earlier
+        self._loop = max((v.loop for v in earlier), default=-1) + 1
 
     def update(
         self, frame: Image, at: datetime, t: float, detections: list[Detection]
@@ -614,6 +624,8 @@ class EventManager:
         for track, vehicle in self._by_track.items():
             if vehicle is new:
                 self._by_track[track] = old
+        if old.event_id not in self._counted:
+            old.started_at = new.started_at  # The first time in this run.
         if old.loop != self._loop:
             old.loop, old.times_seen = self._loop, old.times_seen + 1
         old.box, old.last_t, old.last_seen_at = new.box, new.last_t, new.last_seen_at
@@ -738,8 +750,7 @@ class EventManager:
         new = vehicle.sent is None
         if not new and vehicle.sent == facts and not better and not final:
             return None
-        if new:
-            self.counted += 1
+        self._counted.add(vehicle.event_id)
         improved = shot > vehicle.sent_scores[0] or plate_shot > vehicle.sent_scores[1]
         pictures = new or better or (final and improved)
         vehicle.sent = facts

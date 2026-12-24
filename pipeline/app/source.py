@@ -37,9 +37,10 @@ class Frame:
 class Source:
     """Runs in its own thread, so that slow analysis skips frames instead of falling behind."""
 
-    def __init__(self, address: str, *, video: bool) -> None:
+    def __init__(self, address: str, *, video: bool, once: bool = False) -> None:
         self._address = address
         self._video = video
+        self._once = once
         self._new = threading.Condition()
         self._frame: Frame | None = None
         self._stop = threading.Event()
@@ -48,6 +49,8 @@ class Source:
         self._thread = threading.Thread(target=self._read, name="source", daemon=True)
         self.connected = False
         self.failed = False
+        self.ended = False
+        """A video that plays once has reached its end."""
 
     def start(self) -> None:
         self._thread.start()
@@ -63,7 +66,11 @@ class Source:
         self._wanted.set()
         with self._new:
             self._new.wait_for(
-                lambda: self._stop.is_set() or (self._frame and self._frame.number > after),
+                lambda: (
+                    self._stop.is_set()
+                    or self.ended
+                    or (self._frame and self._frame.number > after)
+                ),
                 timeout,
             )
             frame = self._frame
@@ -93,6 +100,11 @@ class Source:
                         start = number
                         number = self._play(capture, play, number)
                         play += 1
+                        if self._once and number > start:
+                            with self._new:
+                                self.ended = True
+                                self._new.notify_all()
+                            return
                         if not self._video or number == start:
                             break
                         capture.seek(0)

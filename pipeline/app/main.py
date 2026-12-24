@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from app.clips import forget
 from app.config import Settings
 from app.contracts import (
     Alert,
@@ -66,7 +67,7 @@ _plates: PlateModels | None = None
 
 def _details_saved(event: CaptureEvent) -> None:
     hub.send("vehicle", event)
-    runner.check_reports(event)
+    runner.details_saved(event)
 
 
 details = DetailsWorker(settings, store, find_plate, _details_saved, runner.set_details_state)
@@ -83,6 +84,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             source_label=settings.default_video.name,
             sides=DEFAULT_SIDES,
             road_vehicles=DEFAULT_ROAD_VEHICLES,
+            play_at_login=True,
             is_default=True,
         )
         store.add_camera(camera, str(settings.default_video), datetime.now(UTC))
@@ -90,6 +92,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         # The folder may have moved since the database was made.
         store.set_source(DEFAULT_CAMERA, str(settings.default_video))
     details.start()
+    if _login_video():
+        runner.prepare()
     yield
     details.stop()
     await run_in_threadpool(runner.stop)
@@ -131,6 +135,25 @@ def start(chosen: StartInput) -> PipelineStatus:
         return runner.start(camera)
     except RuntimeError as error:
         raise HTTPException(409, "The pipeline is already running") from error
+
+
+def _login_video() -> Camera | None:
+    """The video that plays once after a login. None in production."""
+    if not settings.videos_allowed:
+        return None
+    return next((c for c in store.cameras() if c.play_at_login and c.source_kind == "video"), None)
+
+
+@app.post("/pipeline/play-once", dependencies=allowed)
+def play_once() -> PipelineStatus:
+    """The website calls this after a login. Does nothing when something already runs."""
+    camera = _login_video()
+    if camera is None:
+        return runner.status
+    try:
+        return runner.start(camera, once=True)
+    except RuntimeError:
+        return runner.status
 
 
 @app.post("/pipeline/stop", dependencies=allowed)
@@ -204,6 +227,8 @@ def change_camera(camera_id: str, change: CameraUpdate) -> Camera:
     given = {k: getattr(change, k) for k in change.model_fields_set}
     if given.get("reverse") and camera.source_kind != "video":
         raise HTTPException(422, "Only a video can be played backwards")
+    if given.get("play_at_login") and camera.source_kind != "video":
+        raise HTTPException(422, "Only a video can be played once after login")
     if change.road_auto:
         given["road_vehicles"] = (
             0  # Start from nothing. The old lines stay until new ones are found.
@@ -225,6 +250,7 @@ def delete_camera(camera_id: str) -> None:
         raise HTTPException(409, "The default video cannot be removed")
     if camera.source_kind == "video":
         Path(source).unlink(missing_ok=True)
+        forget(settings.clips_dir, camera_id)
 
 
 @app.get("/cameras/{camera_id}/still", dependencies=allowed)

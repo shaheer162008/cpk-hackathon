@@ -17,6 +17,8 @@ const KEPT = 60;
 
 type LiveState = {
   connected: boolean;
+  /** The vehicles and alerts so far have been read once. */
+  loaded: boolean;
   status: PipelineStatus | null;
   /** The newest vehicles of this session, newest first. */
   vehicles: Vehicle[];
@@ -55,7 +57,7 @@ function reduce(state: LiveState, action: Action): LiveState {
           (list, v) => (list.some((x) => x.event_id === v.event_id) ? list : put(list, v)),
           [],
         );
-      return { ...state, vehicles, alerts: action.data.alerts };
+      return { ...state, loaded: true, vehicles, alerts: action.data.alerts };
     }
     case "status": {
       const newRun = action.data.run_id !== null && action.data.run_id !== state.status?.run_id;
@@ -109,6 +111,7 @@ const Live = createContext<LiveState | null>(null);
 export function LiveProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reduce, {
     connected: false,
+    loaded: false,
     status: null,
     vehicles: [],
     alerts: [],

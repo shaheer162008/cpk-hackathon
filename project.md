@@ -64,7 +64,7 @@ default video (loop) or RTSP camera
 **Stack:** Next.js, TypeScript and Tailwind in `web/` (npm); Python with uv, FastAPI, Ultralytics YOLO, OpenVINO and ONNX plate models in `pipeline/`; SQLite. Ultralytics YOLO is AGPL-3.0: closed or commercial use needs their licence.
 
 ## 4. Pipeline 1
-**Start and stop.** The pipeline never starts by itself. The user starts and stops it from Settings, after choosing a source:
+**Start and stop.** The user starts and stops the pipeline from Settings, after choosing a source. It starts by itself in one case only: after a login one video plays **one time**, so that a reviewer sees vehicles arrive live. That page is Live Camera. A refresh does not start it again, and it changes nothing when a camera or video already runs. Settings says which video, or none. The sources:
 - the default video, or one added by drag and drop, played in a loop as if it were a live camera; for development and demo only
 - an RTSP URL
 
@@ -100,7 +100,7 @@ Every category and every plate is shown with its own confidence, as the model ga
 - Videos are read with PyAV, not OpenCV. OpenCV turns the HDR videos of phones white, which hides plates, and is ten times slower.
 - A motorcycle is told apart by its rider. The detector often splits a motorcycle or hides it behind another one, but it finds the rider. One rider means one motorcycle.
 - Colours are compared by hue more than by brightness, because haze and shade change the brightness.
-- When a video plays again, the same moment shows the same vehicle, so its record goes on instead of a new one.
+- When a video plays again, the same moment shows the same vehicle, so its record goes on instead of a new one. This also holds for a new run, such as after the next login: `pipeline/app/clips.py` remembers the vehicles of each clip. So nothing is recorded twice, nothing is deleted, Gemini is not asked again, and a stolen vehicle still alerts each time.
 - The true list in `pipeline/evaluation/` is only for measuring. The pipeline must never read it.
 
 **The road.** The system finds the road and its directions from how vehicles move. Settings shows the lines, they can be dragged, and "Find the road again" starts over. Vehicles are recorded on every side; no side can be switched off. Where a plate is too far or hidden, the answer is "unclear". A parked vehicle does not pass the camera, so it is not counted.
@@ -157,7 +157,9 @@ The database file and images are not in git. The service creates an empty databa
 
 **Components:** shadcn/ui.
 
-**Pages, in the order of the sidebar:** Dashboard, Live Camera, Detections, AI Search, Find & Flag, Analytics, Settings. Login stands apart. At the bottom of the sidebar are the status dots, the user and Log out.
+**Pages, in the order of the sidebar:** Dashboard, Live Camera, Detections, AI Search, Find & Flag, Analytics, Presentation, Settings. Login stands apart. At the bottom of the sidebar are the status dots, the user and Log out.
+
+**Presentation** is for the judges. The owner sends the vision, the story and the team; the rest explains how the system works and how it grows.
 
 **Asking the AI** works from every page, in the same place: a chat box at the bottom right. The answer appears in the box, with vehicles to click, and "Open the full chat" carries the same conversation to AI Search. The conversation survives moving between pages. Ctrl+K goes to the box. On the Dashboard the chat takes the main place instead; the live picture is only on Live Camera.
 
