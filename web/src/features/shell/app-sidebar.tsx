@@ -12,6 +12,7 @@ import {
   LogOutIcon,
   MessageSquareTextIcon,
   PanelLeftIcon,
+  PresentationIcon,
   SettingsIcon,
   VideoIcon,
   type LucideIcon,
@@ -42,6 +43,7 @@ const PAGES: { href: string; name: string; icon: LucideIcon }[] = [
   { href: "/search", name: "AI Search", icon: MessageSquareTextIcon },
   { href: "/flag", name: "Find & Flag", icon: FlagIcon },
   { href: "/analytics", name: "Analytics", icon: ChartColumnIcon },
+  { href: "/presentation", name: "Presentation", icon: PresentationIcon },
   { href: "/settings", name: "Settings", icon: SettingsIcon },
 ];
 
@@ -68,7 +70,7 @@ export function AppSidebar({ email, searchReady }: { email: string; searchReady:
                   <span>{name}</span>
                 </SidebarMenuButton>
                 {href === "/flag" && alerts.length > 0 && (
-                  <SidebarMenuBadge className="top-2 bg-destructive text-white">
+                  <SidebarMenuBadge className="top-2 bg-destructive text-white!">
                     {alerts.length}
                   </SidebarMenuBadge>
                 )}
