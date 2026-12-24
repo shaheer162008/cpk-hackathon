@@ -96,7 +96,7 @@ function Exchange({ turn, onOpen }: { turn: Turn; onOpen: (vehicle: Vehicle) => 
         )}
         {turn.failed && turn.vehicles.length > 0 && (
           <p className="text-sm text-muted-foreground">
-            These come from a simple search by plate, type and colour.
+            These come from a simple search of the words, without AI.
           </p>
         )}
         {turn.vehicles.length > 0 && (

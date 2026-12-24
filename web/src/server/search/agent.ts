@@ -1,8 +1,8 @@
 import "server-only";
 import type { SearchEvent } from "@/lib/search";
 import type { Vehicle } from "@/lib/types";
-import { chat, type Message, type Part } from "./model";
-import { filtersIn } from "./plain";
+import { chat, type Call, type Message, type Part } from "./model";
+import { certainFilters } from "./plain";
 import { TOOLS, Toolbox, toLocal } from "./tools";
 import { meansGari, namesVehicles } from "./words";
 
@@ -52,19 +52,32 @@ export async function* search(
 ): AsyncGenerator<SearchEvent> {
   const asked = turns.filter((t) => t.role === "user").map((t) => t.text);
   const tools = new Toolbox(offset, meansGari(asked));
-  // Without this the model sometimes answers a short next question from memory, which is made up.
   const question = asked.at(-1) ?? "";
-  const needsRecords = namesVehicles(question) || filtersIn(question).size > 0;
   const messages: Message[] = [
     { role: "system", content: instructions(offset) },
     ...turns.map((t): Message => ({ role: t.role, content: t.text })),
   ];
   let last: Vehicle[] = [];
+  // The model sometimes answers a short next question from memory, which is made up. So the records
+  // are read first where simple words say what to look for, and otherwise it must use a tool.
+  const known = certainFilters(question, toLocal(new Date().toISOString(), offset));
+  if (known) {
+    const call: Call = {
+      id: "first",
+      type: "function",
+      function: { name: "find_vehicles", arguments: JSON.stringify(known) },
+    };
+    const answer = await tools.use(call.function.name, call.function.arguments);
+    yield { kind: "step", text: answer.did };
+    last = answer.found ?? last;
+    messages.push({ role: "assistant", content: null, tool_calls: [call] });
+    messages.push({ role: "tool", tool_call_id: call.id, content: answer.text });
+  }
+  const mustRead = !known && namesVehicles(question);
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const message = await chat(messages, signal, {
       tools: TOOLS,
-      tool_choice:
-        round === MAX_ROUNDS ? "none" : round === 1 && needsRecords ? "required" : "auto",
+      tool_choice: round === MAX_ROUNDS ? "none" : round === 1 && mustRead ? "required" : "auto",
     });
     const calls = message.tool_calls ?? [];
     if (calls.length === 0) {

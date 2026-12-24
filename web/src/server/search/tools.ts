@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { pipelineFetch, pipelineJson } from "../pipeline";
 import type { Report, Stats, Vehicle, VehicleList } from "@/lib/types";
-import { GARI_TYPES, colourIn } from "./words";
+import { GARI_TYPES, colourIn, isMotorcycle } from "./words";
 
 /** The agent only reads. Each tool asks the pipeline service, never the database file. */
 
@@ -109,8 +109,16 @@ export const TOOLS = [
   },
 ].map((tool) => ({ type: "function" as const, function: tool }));
 
+const BIKE = "two_wheeler";
+
 export type Picture = { id: string; data: string };
-export type ToolAnswer = { text: string; found?: Vehicle[]; pictures?: Picture[]; did: string };
+export type ToolAnswer = {
+  text: string;
+  found?: Vehicle[];
+  total?: number;
+  pictures?: Picture[];
+  did: string;
+};
 
 /** Turns the agent's local time into UTC, using the viewer's offset in minutes. */
 export function toUtc(local: string, offset: number): string | null {
@@ -174,7 +182,7 @@ export class Toolbox {
     if (!read.success) return { text: z.prettifyError(read.error), did: "Search" };
     const f = read.data;
     const limit = f.limit ?? 8;
-    const query = new URLSearchParams({ limit: "50" });
+    const query = new URLSearchParams({ limit: "200" });
     for (const name of ["plate", "make", "model", "plate_status"] as const) {
       if (f[name]) query.set(name, f[name]);
     }
@@ -191,7 +199,11 @@ export class Toolbox {
       const at = f[name] && toUtc(f[name], this.offset);
       if (at) query.set(name, at);
     }
-    const { vehicles: all, total } = await pipelineJson<VehicleList>(`/vehicles?${query}`);
+    const answer = await pipelineJson<VehicleList>(`/vehicles?${query}`);
+    // A car behind a motorcycle can carry the details and the picture of the motorcycle.
+    const bikes = !query.has("vehicle_type") || query.getAll("vehicle_type").includes(BIKE);
+    const all = answer.vehicles.filter((v) => bikes || !isMotorcycle(v.details.model));
+    const total = answer.total - (answer.vehicles.length - all.length);
     const vehicles = all.slice(0, limit);
     const result = {
       total,
@@ -200,7 +212,7 @@ export class Toolbox {
     };
     const did = `Searched the records, ${total} found`;
     if (vehicles.length >= 3 || !(f.colour || f.make || f.model || f.text)) {
-      return { text: JSON.stringify(result), found: vehicles, did };
+      return { text: JSON.stringify(result), found: vehicles, total, did };
     }
     // Vehicles without details yet cannot match a colour or make. Their pictures can.
     for (const name of ["colour", "make", "model", "q"]) query.delete(name);
@@ -217,6 +229,7 @@ export class Toolbox {
         },
       }),
       found: vehicles,
+      total,
       did: pending.total ? `${did}, ${pending.total} without details` : did,
     };
   }

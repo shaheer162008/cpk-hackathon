@@ -6,7 +6,7 @@ const URL = "https://openrouter.ai/api/v1/chat/completions";
 
 export type Part =
   { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
-export type Call = { id: string; function: { name: string; arguments: string } };
+export type Call = { id: string; type?: "function"; function: { name: string; arguments: string } };
 export type Message =
   | { role: "system" | "user"; content: string | Part[] }
   | { role: "assistant"; content: string | null; tool_calls?: Call[] }

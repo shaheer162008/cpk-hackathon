@@ -45,9 +45,13 @@ export async function POST(request: Request) {
         if (request.signal.aborted) return;
         const known = error instanceof ModelUnavailable;
         if (!known) console.error("search failed", error instanceof Error ? error.message : "");
-        const text = known ? error.message : "The records could not be searched.";
-        const vehicles = await plainSearch(turns.at(-1)?.text ?? "").catch(() => []);
-        send({ kind: "error", text, vehicles });
+        const reason = known ? error.message : "The AI search failed.";
+        const asked = turns.filter((turn) => turn.role === "user").map((turn) => turn.text);
+        const plain = await plainSearch(asked, offset).catch(() => ({
+          text: "The records could not be searched.",
+          vehicles: [],
+        }));
+        send({ kind: "error", text: `${plain.text}\n${reason}`, vehicles: plain.vehicles });
       } finally {
         if (!request.signal.aborted) controller.close();
       }

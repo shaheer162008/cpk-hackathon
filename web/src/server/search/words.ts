@@ -14,7 +14,7 @@ const TYPES: [RegExp, VehicleType][] = [
     /\b(r[iae](ck|k|c|x)?sha+w?s?|r[iae](ck|k)s?h[ae]y|(q|ch)[iae]+n?[gqk]*\s?(q|ch|k)[iey]+|three.?wheelers?)\b/i,
     "three_wheeler",
   ],
-  [/\b(vans?|hi\s?ace|(hi|high)\s?roof|wagon(?!\s?r\b)|bolan)\b/i, "van"],
+  [/\b(vans?|hi\s?ace|(hi|high)\s?roof|wagon(?!\s?r\b))\b/i, "van"],
   [/\b(trucks?|trak|bus(es)?|tanker|dumper|trailer)\b/i, "htv"],
   [/\b(pick\s?ups?|shehzore|hilux)\b/i, "pickup"],
   [/\b(ambulance|police|fire)\b/i, "emergency"],
@@ -35,6 +35,44 @@ const COLOURS: [RegExp, string][] = [
   [/\b(orange|na+r[ai]ngi|malta)\b/i, "orange"],
   [/\b(golden|gold|sun[ea]h?ri)\b/i, "gold"],
 ];
+
+const MAKES = /\b(suzuki|toyota|honda|daihatsu|mitsubishi|nissan|hyundai|yamaha)\b/i;
+const MODELS: [RegExp, string][] = [
+  [/\bmeh?ra+n\b/i, "Mehran"],
+  [/\b[ck][ao]roll?a\b/i, "Corolla"],
+  [/\bcivic\b/i, "Civic"],
+  [/\balto\b/i, "Alto"],
+  [/\b[ck]ultus\b/i, "Cultus"],
+  [/\bswift\b/i, "Swift"],
+  [/\bvitz\b/i, "Vitz"],
+  [/\bbolan\b/i, "Bolan"],
+  [/\b(honda|cg)[\s-]?125\b/i, "125"],
+  [/\b(honda|cd)[\s-]?70\b/i, "70"],
+];
+
+export function makeIn(question: string): string | null {
+  return question.match(MAKES)?.[0].toLowerCase() ?? null;
+}
+
+export function modelIn(question: string): string | null {
+  return MODELS.find(([word]) => word.test(question))?.[1] ?? null;
+}
+
+/** True for the model name of a motorcycle, such as CG 125. */
+export function isMotorcycle(model: string | null): boolean {
+  return /^(cg|cd|cb|yb|ybr|gs|gd|gr|gsx?)[\s-]?\d{2,3}\b|pridor/i.test(model ?? "");
+}
+
+export function saysWrongWay(question: string): boolean {
+  return /\b(ult[ia]|gh?ala+t|wrong)\s?(side|taraf|way|direction)\b/i.test(question);
+}
+
+export function plateStatusIn(question: string): "read" | "unclear" | "missing" | null {
+  if (!/\bplates?\b/i.test(question)) return null;
+  if (/\b(without|no|bina|bagh?air|begh?air)\b/i.test(question)) return "missing";
+  if (/\b(unclear|not clear)\b|clear nah?i/i.test(question)) return "unclear";
+  return /\b(clear|readable|sa+f)\b/i.test(question) ? "read" : null;
+}
 
 /** True for a question about vehicles in general, such as "sab gariyan". */
 export function namesVehicles(question: string): boolean {

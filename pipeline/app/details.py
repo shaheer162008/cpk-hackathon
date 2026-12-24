@@ -28,7 +28,9 @@ URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateC
 SPARE_MODEL = "gemini-3.1-flash-lite"
 """Also free, with its own limit. Asked when the chosen model is busy or its limit is reached."""
 PROMPT = """This is one vehicle cut out of a road camera picture in Pakistan. A detector \
-says it is a {kind}. Describe only the vehicle in the middle. Say nothing about people.
+says it is a {kind}. Describe only that {kind}, also when a motorcycle, a tree or something else \
+stands in front of it. If there is no {kind}, describe the vehicle in the middle. Say nothing \
+about people.
 
 - make: the manufacturer, such as Suzuki, Toyota, Honda, or null
 - model: the model, such as Mehran, Corolla, CD 70, or null

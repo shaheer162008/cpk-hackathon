@@ -138,7 +138,8 @@ Use null when the picture does not show it. Do not guess.
 - **Privacy:** the free model logs what it receives. Send only the vehicle crops needed for the question, never full frames.
 
 - **Words:** "gari" means a four-wheeler, so a search for "laal gari" never shows motorcycles or rickshaws. A plate, the wrong way and "all vehicles" search every type. The Roman Urdu words for types and colours are in `web/src/server/search/words.ts`, for the agent and the plain search alike.
-- **No made-up answers:** for a question about vehicles the agent must read the records before it answers.
+- **No made-up answers:** for a question about vehicles the records are read before the model answers. Where simple words say it all, such as "laal gari", our own code reads them first, which also saves a request.
+- **Hidden cars:** a car behind a motorcycle can carry the motorcycle's details and picture. A search for cars leaves it out.
 
 If the model is down or its limit is reached, a plain search of the words still answers.
 

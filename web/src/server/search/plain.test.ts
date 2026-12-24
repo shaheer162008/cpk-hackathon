@@ -2,13 +2,14 @@ import { expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const pipelineJson = vi.fn();
 vi.mock("../pipeline", () => ({ pipelineJson, pipelineFetch: vi.fn() }));
-const { filtersIn } = await import("./plain");
+const { certainFilters, filtersIn, plainSearch, timeIn } = await import("./plain");
 const { Toolbox, mend, toUtc, toLocal } = await import("./tools");
-const { meansGari } = await import("./words");
+const { meansGari, saysGari } = await import("./words");
 const { readAnswer } = await import("./agent");
 
 const CARS = ["car", "van", "pickup", "htv", "emergency"];
-const types = (question: string) => filtersIn(question).getAll("vehicle_type");
+const types = (question: string) =>
+  saysGari(question) ? CARS : (filtersIn(question).vehicle_type ?? []);
 
 test("gari means a car, not a motorcycle or a rickshaw", () => {
   for (const word of [
@@ -27,8 +28,8 @@ test("gari means a car, not a motorcycle or a rickshaw", () => {
   expect(types("sari laal gariyan")).toEqual(CARS);
   // All vehicles, a plate and the wrong way are about every type.
   expect(types("sab gariyan dikhao")).toEqual([]);
-  expect(filtersIn("KCM 4786 wali gari").toString()).toBe("plate=KCM4786");
-  expect(filtersIn("ulti side wali gari").toString()).toBe("wrong_way=true");
+  expect(filtersIn("KCM 4786 wali gari")).toEqual({ plate: "KCM4786" });
+  expect(filtersIn("ulti side wali gari")).toEqual({ wrong_way: true });
 });
 
 test("a named type wins over gari", () => {
@@ -53,7 +54,7 @@ test("a named type wins over gari", () => {
       "chinqchi",
       "qingqi",
     ],
-    van: ["van", "hiace", "hiroof", "high roof", "wagon", "bolan"],
+    van: ["van", "hiace", "hiroof", "high roof", "wagon"],
     htv: ["truck", "bus", "tanker"],
     pickup: ["pickup", "pick up", "shehzore"],
     emergency: ["ambulance", "police"],
@@ -79,20 +80,20 @@ test("everyday colour words become one English word", () => {
   };
   for (const [colour, words] of Object.entries(colours)) {
     for (const word of words) {
-      expect(filtersIn(`${word} gari dikhao`).get("colour"), word).toBe(colour);
+      expect(filtersIn(`${word} gari dikhao`).colour, word).toBe(colour);
     }
   }
-  expect(filtersIn("har gari dikhao").get("colour")).toBeNull();
-  expect(filtersIn("kal ki gari").get("colour")).toBeNull();
+  expect(filtersIn("har gari dikhao").colour).toBeUndefined();
+  expect(filtersIn("kal ki gari").colour).toBeUndefined();
 });
 
 test("only a real plate is taken for a plate", () => {
-  expect(filtersIn("T 3855 akhri bar kahan dekhi gayi").toString()).toBe("plate=T3855");
-  expect(filtersIn("bmn-694").toString()).toBe("plate=bmn694");
+  expect(filtersIn("T 3855 akhri bar kahan dekhi gayi")).toEqual({ plate: "T3855" });
+  expect(filtersIn("bmn-694")).toEqual({ plate: "bmn694" });
   for (const question of ["kal 10 baje", "laal 125", "CG 125", "gari 3855 wali", "aaj 11:30"]) {
-    expect(filtersIn(question).get("plate"), question).toBeNull();
+    expect(filtersIn(question).plate, question).toBeUndefined();
   }
-  expect(filtersIn("salam").size).toBe(0);
+  expect(filtersIn("salam")).toEqual({});
 });
 
 test("a short next question keeps its subject", () => {
@@ -120,6 +121,70 @@ test("the agent's search never returns a motorcycle for gari", async () => {
   await search(false, { vehicle_type: ["two_wheeler"] });
   expect(asked[0]).not.toContain("vehicle_type");
   expect(asked[1]).toContain("vehicle_type=two_wheeler");
+});
+
+test("a car with the details of the motorcycle before it is left out", async () => {
+  const vehicle = (id: string, model: string) => ({
+    event_id: id,
+    vehicle_type: "car",
+    type_confidence: 0.7,
+    plate: { text: null, status: "unclear" },
+    camera_name: "Main Road",
+    last_seen_at: "2026-01-31T12:00:00Z",
+    notes: [],
+    details: { status: "done", colour: "black", make: "x", model, damage: [], decoration: [] },
+  });
+  pipelineJson.mockResolvedValue({
+    vehicles: [vehicle("aaaaaa1", "CG 125"), vehicle("bbbbbb2", "Mira")],
+    total: 2,
+  });
+  const answer = await plainSearch(["kaali gari dikhao"], -300);
+  expect(answer.vehicles.map((v) => v.details.model)).toEqual(["Mira"]);
+  expect(answer.text).toBe("1 vehicle found.");
+});
+
+test("days and parts of the day are understood in local time", () => {
+  const evening = "2026-01-31T23:10:00";
+  expect(timeIn("aaj kitni bikes guzri", evening)).toEqual({
+    since: "2026-01-31T00:00",
+    until: "2026-02-01T00:00",
+  });
+  expect(timeIn("kal sham ko", evening)).toEqual({
+    since: "2026-01-30T16:00",
+    until: "2026-01-30T20:00",
+  });
+  // After midnight "raat" is still the same night.
+  expect(timeIn("raat ko laal gari", "2026-02-01T01:00:00")).toEqual({
+    since: "2026-01-31T20:00",
+    until: "2026-02-01T05:00",
+  });
+  expect(timeIn("laal gari", evening)).toEqual({});
+});
+
+test("makes, models and plates that are clear are understood", () => {
+  expect(filtersIn("laal mehran")).toEqual({ colour: "red", model: "Mehran" });
+  expect(filtersIn("Show white cars with a clear plate")).toEqual({
+    vehicle_type: ["car"],
+    colour: "white",
+    plate_status: "read",
+  });
+  expect(filtersIn("bina plate wali bike")).toEqual({
+    vehicle_type: ["two_wheeler"],
+    plate_status: "missing",
+  });
+});
+
+test("only a question that simple words cover is searched before the model", () => {
+  const now = "2026-01-31T12:00:00";
+  expect(certainFilters("laal gari dikhao", now)).toEqual({ colour: "red" });
+  for (const question of [
+    "salam",
+    "chori ki laal gari",
+    "5 baje ke baad laal gari",
+    "sab gariyan",
+  ]) {
+    expect(certainFilters(question, now), question).toBeNull();
+  }
 });
 
 test("loose arguments of the model are mended", () => {
