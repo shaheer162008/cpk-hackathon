@@ -2,7 +2,9 @@ import "server-only";
 import type { SearchEvent } from "@/lib/search";
 import type { Vehicle } from "@/lib/types";
 import { chat, type Message, type Part } from "./model";
+import { filtersIn } from "./plain";
 import { TOOLS, Toolbox, toLocal } from "./tools";
+import { meansGari, namesVehicles } from "./words";
 
 /** The free model allows about 50 requests a day, so one question may use only a few. */
 const MAX_ROUNDS = 5;
@@ -15,12 +17,13 @@ function instructions(offset: number): string {
 
 The local time is ${now}. All times you see and give are local.
 
-Language: answer in the language and script of the question. If it is in Roman Urdu, answer in simple Roman Urdu in Latin letters, never in Urdu script or Hindi. Spelling is loose: gari, gaari, gaadi are vehicle; laal, lal is red; safaid, sufaid, white is white; kaali, kali is black; neeli is blue; peeli is yellow; hari is green; surmai, grey is grey; bike, motorcycle is two_wheeler; rickshaw, riksha is three_wheeler; hiroof, hiace, wagon is van; aaj is today, kal is yesterday, subah is morning, dopahar is noon, sham is 16:00 to 20:00, raat is night; akhri bar is the last time; kahan is where; ulti side, ghalat side is wrong way.
+Language: answer in the language and script of the question. If it is in Roman Urdu, answer in simple Roman Urdu in Latin letters, never in Urdu script or Hindi. Spelling is loose: gari, gaari, gaadi is a car or another four-wheeler, never a motorcycle or rickshaw; laal, lal, surkh is red; safaid, sufaid, white is white; kaali, kali is black; neeli is blue; peeli is yellow; hari is green; surmai is grey; bhoori is brown; bike, motorcycle is two_wheeler; rickshaw, riksha, chingchi is three_wheeler; hiroof, hiace, wagon is van; aaj is today, kal is yesterday, subah is morning, dopahar is noon, sham is 16:00 to 20:00, raat is night; akhri bar is the last time; kahan is where; ulti side, ghalat side is wrong way.
 
 How to work:
 - Always use the tools. Never answer from memory and never invent a vehicle, plate, time or place.
-- Search with few filters first. "gari" can be any vehicle, so do not set vehicle_type for it unless the question is clearly about cars, but name and show cars and vans before motorcycles. If nothing is found, try once with fewer filters.
-- Look at pictures only when the records cannot answer. When the answer has "not_described_yet", look at those that fit best, cars and vans first when the question says gari.
+- Search with few filters first. If nothing is found, try once with fewer filters, but keep the type and the colour that were asked for.
+- Show only what was asked for. For "gari" the search returns every four-wheeler and no motorcycle or rickshaw by itself; name cars first. Set vehicle_type when the question names a type.
+- Look at pictures only when the records cannot answer. When the answer has "not_described_yet", look at those that fit best.
 - To greet or to explain what you do, no tool is needed.
 
 The answer:
@@ -47,7 +50,11 @@ export async function* search(
   offset: number,
   signal: AbortSignal,
 ): AsyncGenerator<SearchEvent> {
-  const tools = new Toolbox(offset);
+  const asked = turns.filter((t) => t.role === "user").map((t) => t.text);
+  const tools = new Toolbox(offset, meansGari(asked));
+  // Without this the model sometimes answers a short next question from memory, which is made up.
+  const question = asked.at(-1) ?? "";
+  const needsRecords = namesVehicles(question) || filtersIn(question).size > 0;
   const messages: Message[] = [
     { role: "system", content: instructions(offset) },
     ...turns.map((t): Message => ({ role: t.role, content: t.text })),
@@ -56,7 +63,8 @@ export async function* search(
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const message = await chat(messages, signal, {
       tools: TOOLS,
-      tool_choice: round < MAX_ROUNDS ? "auto" : "none",
+      tool_choice:
+        round === MAX_ROUNDS ? "none" : round === 1 && needsRecords ? "required" : "auto",
     });
     const calls = message.tool_calls ?? [];
     if (calls.length === 0) {

@@ -4,7 +4,7 @@ import { VEHICLE_TYPES } from "@/lib/format";
 import type { ReportDraft } from "@/lib/search";
 import type { VehicleType } from "@/lib/types";
 import { chat } from "./model";
-import { filtersIn } from "./plain";
+import { colourIn, plateIn, typesIn } from "./words";
 
 const PROMPT = `You fill in a form about a stolen vehicle from what a police operator in Pakistan says. The words may be English, Urdu or Roman Urdu with loose spelling.
 
@@ -74,13 +74,13 @@ export async function draftReport(said: string, signal: AbortSignal): Promise<Re
 
 /** What simple rules find when the model is not available. The words themselves become the note. */
 export function plainDraft(said: string): ReportDraft {
-  const found = filtersIn(said);
+  const types = typesIn(said);
   return {
-    plate: found.get("plate")?.toUpperCase() ?? null,
-    vehicle_type: (found.get("vehicle_type") as VehicleType | null) ?? null,
+    plate: plateIn(said)?.toUpperCase() ?? null,
+    vehicle_type: types.length === 1 ? types[0] : null,
     make: null,
     model: null,
-    colour: found.get("colour"),
+    colour: colourIn(said),
     note: said.slice(0, 500),
   };
 }

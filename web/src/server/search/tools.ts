@@ -2,8 +2,32 @@ import "server-only";
 import { z } from "zod";
 import { pipelineFetch, pipelineJson } from "../pipeline";
 import type { Report, Stats, Vehicle, VehicleList } from "@/lib/types";
+import { GARI_TYPES, colourIn } from "./words";
 
 /** The agent only reads. Each tool asks the pipeline service, never the database file. */
+
+/** The model is loose with the form of its arguments. Mending them saves one of its few requests. */
+export function mend(input: unknown): unknown {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return input;
+  const given = Object.entries(input).filter(
+    ([, value]) => value !== null && value !== "" && value !== "null",
+  );
+  const out = Object.fromEntries(
+    given.map(([name, value]) => [
+      name,
+      value === "true" ? true : value === "false" ? false : (value as unknown),
+    ]),
+  );
+  if (typeof out.vehicle_type === "string") {
+    const types = out.vehicle_type.match(/[a-z_]+/g);
+    out.vehicle_type = types ?? undefined;
+  }
+  if (out.limit !== undefined) {
+    const limit = Math.round(Number(out.limit));
+    out.limit = limit >= 1 ? Math.min(limit, 12) : undefined;
+  }
+  return out;
+}
 
 const Find = z.object({
   text: z.string().max(80).nullish(),
@@ -71,7 +95,8 @@ export const TOOLS = [
   },
   {
     name: "count_vehicles",
-    description: "Totals by type, plate result, colour and make, and the stolen vehicle reports.",
+    description:
+      "Totals by type, plate result, colour and make, and the stolen vehicle reports. Colour and make count all types together: for one type, such as red cars, use the total of find_vehicles.",
     parameters: {
       type: "object",
       properties: { since: { type: "string", description: "Local start time" } },
@@ -83,8 +108,6 @@ export const TOOLS = [
     parameters: nothing,
   },
 ].map((tool) => ({ type: "function" as const, function: tool }));
-
-const isBike = (v: Vehicle) => v.vehicle_type === "two_wheeler";
 
 export type Picture = { id: string; data: string };
 export type ToolAnswer = { text: string; found?: Vehicle[]; pictures?: Picture[]; did: string };
@@ -119,7 +142,11 @@ export class Toolbox {
   /** Short ids are easier for the model to repeat than long ones. */
   readonly seen = new Map<string, Vehicle>();
 
-  constructor(private readonly offset: number) {}
+  /** `gari` is true when the question says "gari", which means a car and never a motorcycle. */
+  constructor(
+    private readonly offset: number,
+    private readonly gari = false,
+  ) {}
 
   async use(name: string, given: string): Promise<ToolAnswer> {
     let input: unknown;
@@ -143,16 +170,21 @@ export class Toolbox {
   }
 
   private async find(input: unknown): Promise<ToolAnswer> {
-    const read = Find.safeParse(input);
+    const read = Find.safeParse(mend(input));
     if (!read.success) return { text: z.prettifyError(read.error), did: "Search" };
     const f = read.data;
     const limit = f.limit ?? 8;
     const query = new URLSearchParams({ limit: "50" });
-    for (const name of ["plate", "colour", "make", "model", "plate_status"] as const) {
+    for (const name of ["plate", "make", "model", "plate_status"] as const) {
       if (f[name]) query.set(name, f[name]);
     }
+    if (f.colour) query.set("colour", colourIn(f.colour) ?? f.colour);
     if (f.text) query.set("q", f.text);
-    for (const type of f.vehicle_type ?? []) query.append("vehicle_type", type);
+    // The model often forgets the type for "gari", so it is set here. A plate or a vehicle on the
+    // wrong way is found whatever its type.
+    const gari = this.gari && !f.plate && !f.wrong_way;
+    for (const type of gari ? GARI_TYPES : (f.vehicle_type ?? []))
+      query.append("vehicle_type", type);
     if (f.wrong_way) query.set("wrong_way", "true");
     if (f.oldest_first) query.set("oldest_first", "true");
     for (const name of ["since", "until"] as const) {
@@ -160,11 +192,12 @@ export class Toolbox {
       if (at) query.set(name, at);
     }
     const { vehicles: all, total } = await pipelineJson<VehicleList>(`/vehicles?${query}`);
-    // "gari" means a car to most people, and motorcycles would push the few cars off the list.
-    const vehicles = (
-      f.vehicle_type?.length ? all : [...all].sort((a, b) => Number(isBike(a)) - Number(isBike(b)))
-    ).slice(0, limit);
-    const result = { total, vehicles: vehicles.map((v) => this.brief(v)) };
+    const vehicles = all.slice(0, limit);
+    const result = {
+      total,
+      ...(gari && { searched_types: GARI_TYPES }),
+      vehicles: vehicles.map((v) => this.brief(v)),
+    };
     const did = `Searched the records, ${total} found`;
     if (vehicles.length >= 3 || !(f.colour || f.make || f.model || f.text)) {
       return { text: JSON.stringify(result), found: vehicles, did };

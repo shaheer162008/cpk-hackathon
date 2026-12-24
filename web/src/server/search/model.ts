@@ -29,7 +29,7 @@ export class ModelUnavailable extends Error {
 export async function chat(
   messages: Message[],
   signal: AbortSignal,
-  options: { tools?: unknown; tool_choice?: "auto" | "none"; timeout?: number } = {},
+  options: { tools?: unknown; tool_choice?: "auto" | "none" | "required"; timeout?: number } = {},
 ): Promise<{ content: string | null; tool_calls?: Call[] }> {
   const { OPEN_ROUTER, SEARCH_MODEL } = env();
   if (!OPEN_ROUTER) throw new ModelUnavailable("Add OPEN_ROUTER to .env to use the AI.");

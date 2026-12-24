@@ -137,6 +137,9 @@ Use null when the picture does not show it. Do not guess.
 - **Limits:** the free models allow about 20 requests a minute and 50 a day. So the agent filters the database first and looks at only a few pictures.
 - **Privacy:** the free model logs what it receives. Send only the vehicle crops needed for the question, never full frames.
 
+- **Words:** "gari" means a four-wheeler, so a search for "laal gari" never shows motorcycles or rickshaws. A plate, the wrong way and "all vehicles" search every type. The Roman Urdu words for types and colours are in `web/src/server/search/words.ts`, for the agent and the plain search alike.
+- **No made-up answers:** for a question about vehicles the agent must read the records before it answers.
+
 If the model is down or its limit is reached, a plain search of the words still answers.
 
 **Filling in a report.** In Find & Flag the operator describes a stolen vehicle in their own words, also in Roman Urdu, and the same model fills in the form. The operator checks it and presses Submit. The AI never submits, and the form works by hand without it.
