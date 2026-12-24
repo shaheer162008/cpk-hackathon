@@ -2,7 +2,9 @@
 
 A road camera sees every vehicle, but nobody can write them all down. Vehicle Watch does: it counts each vehicle, says what type, make and model it is, reads its number plate, and warns the operator the moment a stolen one passes. A hackathon project in the safe city category, built for Pakistani roads.
 
-![A stolen vehicle alert next to the live camera](docs/screenshots/alert.png)
+[![Play the video: a stolen car raises a red alert](docs/video/poster.png)](docs/video/vehicle-watch.mp4)
+
+**[Play the video](docs/video/vehicle-watch.mp4)** (69 seconds, with sound and captions)
 
 **Tested on two videos so far:** a busy road in Karachi and a British road with sharp plates. Both play after login as if they were live cameras. To watch a real camera, add its RTSP address in Settings, and its vehicles appear live. That part is tested with a road video sent as a live RTSP stream, not yet with a real camera on a road.
 

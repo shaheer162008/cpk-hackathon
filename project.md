@@ -30,7 +30,7 @@ A system for a hackathon that digitally records every vehicle a road camera sees
 - Only two outside APIs are used: OpenRouter for the search agent, and Gemini for pipeline 2. Everything else runs locally. Pipeline 1 and the dashboard must keep working without internet.
 - The demo runs on another Windows laptop. Nothing may depend on one machine's paths or settings. Use an NVIDIA graphics card when there is one, and the processor otherwise.
 - All work goes to the `master` branch.
-- Never commit keys, passwords, `.env` files, RTSP addresses, camera footage, the database file or captured images. Never print them in logs.
+- Never commit keys, passwords, `.env` files, RTSP addresses, camera footage, the database file or captured images. Never print them in logs. The one exception is the submission video, `docs/video/vehicle-watch.mp4`, and the pictures in `docs/`.
 - Some installed skills (Ultralytics, Hugging Face) suggest cloud training. Do not upload footage, plate images or trained weights, or sign in to those platforms, unless the owner asks.
 - Check the current official docs before using a library, and commit lockfiles.
 - Agent skills go in `.agents/skills/` in this repo, never globally:
